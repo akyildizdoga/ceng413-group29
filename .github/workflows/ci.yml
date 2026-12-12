@@ -1,0 +1,85 @@
+# Continuous integration: quality checks, tests, build and image scan on every pull request and push to main.
+# This workflow never builds or deploys on VibeHub - that stays a manual, approved step.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # Disposable database for integration tests only (never the shared VibeHub database).
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: ripple_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/ripple_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Docker image build and scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t ripple-ci:${{ github.sha }} .
+      - name: Smoke test - container starts as non-root and serves /healthz on 8080
+        run: |
+          test "$(docker run --rm --entrypoint id ripple-ci:${{ github.sha }} -u)" != "0"
+          docker run -d --name ripple-smoke -p 8080:8080 \
+            -e DATABASE_URL=postgres://nobody@127.0.0.1:1/none ripple-ci:${{ github.sha }}
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8080/healthz; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:8080/healthz
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          # Without a reachable database the instance must report not ready.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/readyz)" = "503"
+          docker rm -f ripple-smoke
+      - name: Scan image for known vulnerabilities (HIGH/CRITICAL with a fix)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0 # Trivy scanner version (the action's default is older)
+          image-ref: ripple-ci:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

@@ -1,0 +1,57 @@
+# Ripple — product intent
+
+Ripple manages projects, epics, functional requirements, acceptance criteria, sprints, test cases, test steps, test execution and live status tracking, with full traceability from epic to requirement to test case to step to result.
+
+Course: CENG413 Fall 2026, Group 29, Okan University.
+
+Labels: **[I]** = stated by the instructor. **[P]** = our proposed interpretation, not an explicit instructor requirement — to be confirmed with the team (and instructor where noted) before the matching feature phase.
+
+## Roles [I]
+
+| Role             | Responsibilities                              |
+| ---------------- | --------------------------------------------- |
+| Manager / PM     | Projects, epics, sprints                      |
+| Business Analyst | Functional requirements, acceptance criteria  |
+| QA Analyst       | Test cases and steps, test execution, results |
+
+## Required scope [I]
+
+| Group         | Scope                                                                                |
+| ------------- | ------------------------------------------------------------------------------------ |
+| FR-01 – FR-04 | Project and epic management: creation, editing, archiving, epic priorities           |
+| FR-05 – FR-08 | Functional requirements, acceptance criteria, filtering, linked tests                |
+| FR-09 – FR-13 | Test cases linked to requirements, ordered test steps, copying test cases            |
+| FR-14 – FR-17 | Sprint creation, adding/removing requirements, sprint states                         |
+| FR-18 – FR-24 | Test execution, step results, derived statuses, live sprint board, execution history |
+
+Individual FR definitions [P]: see `docs/FEATURES.md`.
+
+## Status rules [I]
+
+- If any test step fails, the test fails.
+- If all test steps pass, the test passes.
+- All tests linked to a requirement pass → requirement **Verified**.
+- Any linked test fails → requirement **Failed**.
+- Some tests not run yet and none failed → requirement **Waiting for Tests**.
+- Requirement and sprint statuses update immediately when test results change.
+- Full traceability: epic → requirement → test case → step → result.
+
+## Proposed rules for unspecified cases [P]
+
+To be confirmed before Phase 4 (execution). Highlights:
+
+- A requirement with no linked tests is **No Tests**, never Verified.
+- A test with zero steps cannot be executed.
+- The latest non-aborted run of a test decides its status; older runs stay in history.
+- Editing a test's steps after a run makes it Not Run again; runs keep a snapshot of the step text.
+- Records with execution history are archived, never deleted.
+- One Active sprint per project; Planned → Active → Completed.
+- A failed step requires an actual-result description.
+
+The full list (E1–E20) is in the Phase 0 planning record; it moves into `docs/INVARIANTS.md` only once approved.
+
+## Optional features [I] — only after the mandatory scope works
+
+- Custom login and project-level role-based permissions (no platform SSO).
+- Persistent evidence attachments with file size and type validation.
+- AI-assisted priority suggestions, test case generation and sprint summaries, with human accept/reject (own server-side API key; no platform AI Gateway).

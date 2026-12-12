@@ -1,0 +1,117 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { appInfoSchema, apiErrorSchema } from '@ripple/shared';
+import { createApp, type AppDeps } from './app.js';
+import { silentLogger } from './test/helpers.js';
+
+function makeApp(overrides: Partial<AppDeps> = {}) {
+  return createApp({
+    logger: silentLogger,
+    version: '9.9.9',
+    isAcceptingTraffic: () => true,
+    checkDatabase: async () => true,
+    ...overrides,
+  });
+}
+
+describe('health probes', () => {
+  it('GET /healthz returns 200 even when the database is down', async () => {
+    const res = await request(makeApp({ checkDatabase: async () => false })).get('/healthz');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ok' });
+  });
+
+  it('GET /healthz stays 200 while shutting down (liveness must not restart a draining pod)', async () => {
+    const res = await request(makeApp({ isAcceptingTraffic: () => false })).get('/healthz');
+    expect(res.status).toBe(200);
+  });
+
+  it('GET /readyz returns 200 when started and the database answers', async () => {
+    const res = await request(makeApp()).get('/readyz');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ready' });
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  it('GET /readyz returns 503 while starting or stopping', async () => {
+    const res = await request(makeApp({ isAcceptingTraffic: () => false })).get('/readyz');
+    expect(res.status).toBe(503);
+    expect(res.body.reason).toBe('starting_or_stopping');
+  });
+
+  it('GET /readyz returns 503 when the database is unavailable', async () => {
+    const res = await request(makeApp({ checkDatabase: async () => false })).get('/readyz');
+    expect(res.status).toBe(503);
+    expect(res.body.reason).toBe('database_unavailable');
+  });
+});
+
+describe('API', () => {
+  it('GET /api/v1/meta matches the shared contract', async () => {
+    const res = await request(makeApp({ checkDatabase: async () => false })).get('/api/v1/meta');
+    expect(res.status).toBe(200);
+    expect(appInfoSchema.parse(res.body)).toEqual({ name: 'Ripple', version: '9.9.9', database: 'down' });
+  });
+
+  it('unknown API routes return a JSON 404 in the shared error shape', async () => {
+    const res = await request(makeApp()).get('/api/v1/nope');
+    expect(res.status).toBe(404);
+    const { error } = apiErrorSchema.parse(res.body);
+    expect(error.code).toBe('NOT_FOUND');
+    expect(error.message).toBe('No API route for GET /api/v1/nope');
+  });
+
+  it('malformed JSON bodies return 400 without internals', async () => {
+    const res = await request(makeApp()).post('/api/v1/meta').set('Content-Type', 'application/json').send('{bad');
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_JSON');
+  });
+
+  it('sets security headers and hides the framework', async () => {
+    const res = await request(makeApp()).get('/api/v1/meta');
+    expect(res.headers['x-powered-by']).toBeUndefined();
+    expect(res.headers['content-security-policy']).toBeDefined();
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+  });
+});
+
+describe('client hosting', () => {
+  let dir: string;
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'ripple-client-'));
+    mkdirSync(join(dir, 'assets'));
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Ripple</title><div id="root"></div>');
+    writeFileSync(join(dir, 'assets', 'app-abc123.js'), 'console.log("ripple")');
+  });
+
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('serves index.html at /', async () => {
+    const res = await request(makeApp({ clientDistDir: dir })).get('/');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('<title>Ripple</title>');
+    expect(res.headers['cache-control']).toBe('no-cache');
+  });
+
+  it('falls back to index.html for client-side routes', async () => {
+    const res = await request(makeApp({ clientDistDir: dir })).get('/projects/123');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('<title>Ripple</title>');
+  });
+
+  it('caches hashed assets long-term', async () => {
+    const res = await request(makeApp({ clientDistDir: dir })).get('/assets/app-abc123.js');
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toContain('immutable');
+  });
+
+  it('does not let the SPA fallback swallow unknown API routes', async () => {
+    const res = await request(makeApp({ clientDistDir: dir })).get('/api/v1/missing');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+});

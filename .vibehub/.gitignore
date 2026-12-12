@@ -1,0 +1,4 @@
+# Local VibeHub caches - re-fetched by each agent session, never committed.
+# agent-context.yaml (the bootstrap pin, no secrets) stays tracked.
+agent-bootstrap-cache.md
+packs/

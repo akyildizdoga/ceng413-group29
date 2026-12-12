@@ -1,0 +1,27 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment files and credentials - never commit (VibeHub tokens live in .env.local)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs and OS / editor noise
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Personal AI-tool settings (shared agent rules live in AGENTS.md)
+.claude/settings.local.json
+.cursor/mcp.json
+
+# VibeHub: local caches are ignored in .vibehub/.gitignore; agent-context.yaml is tracked

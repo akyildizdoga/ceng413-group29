@@ -1,0 +1,22 @@
+# Local development database only - not used on VibeHub.
+# Start: docker compose up -d    Stop: docker compose down
+# Passwordless (trust auth) and bound to 127.0.0.1 so it is reachable only from this machine.
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: ripple
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - ripple-pg:/var/lib/postgresql/data
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  ripple-pg:
