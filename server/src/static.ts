@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import express, { type Express } from 'express';
 
@@ -9,8 +9,11 @@ import express, { type Express } from 'express';
  * Returns false (and serves nothing) when no client build is present, e.g. in API-only dev.
  */
 export function mountClient(app: Express, clientDistDir: string): boolean {
-  const indexHtml = join(clientDistDir, 'index.html');
-  if (!existsSync(indexHtml)) return false;
+  const indexHtmlPath = join(clientDistDir, 'index.html');
+  if (!existsSync(indexHtmlPath)) return false;
+  // Read once at startup: the SPA fallback then does no file-system work per request
+  // (CodeQL js/missing-rate-limiting). index.html only changes with a new image.
+  const indexHtml = readFileSync(indexHtmlPath);
 
   app.use(
     express.static(clientDistDir, {
@@ -28,7 +31,7 @@ export function mountClient(app: Express, clientDistDir: string): boolean {
       return;
     }
     res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(indexHtml);
+    res.type('html').send(indexHtml);
   });
   return true;
 }

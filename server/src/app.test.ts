@@ -100,7 +100,36 @@ describe('client hosting', () => {
   it('falls back to index.html for client-side routes', async () => {
     const res = await request(makeApp({ clientDistDir: dir })).get('/projects/123');
     expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/^text\/html/);
+    expect(res.headers['cache-control']).toBe('no-cache');
+    expect(res.headers.etag).toBeDefined();
     expect(res.text).toContain('<title>Ripple</title>');
+  });
+
+  it('answers HEAD on client-side routes without a body', async () => {
+    const res = await request(makeApp({ clientDistDir: dir })).head('/projects/123');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/^text\/html/);
+    expect(res.text).toBeUndefined();
+  });
+
+  it('serves the fallback from memory, without reading the disk per request', async () => {
+    const isolated = mkdtempSync(join(tmpdir(), 'ripple-client-mem-'));
+    try {
+      writeFileSync(join(isolated, 'index.html'), '<!doctype html><title>Cached</title>');
+      const app = makeApp({ clientDistDir: isolated });
+      rmSync(join(isolated, 'index.html')); // gone from disk after startup
+      const res = await request(app).get('/sprints/7/board');
+      expect(res.status).toBe(200);
+      expect(res.text).toContain('<title>Cached</title>');
+    } finally {
+      rmSync(isolated, { recursive: true, force: true });
+    }
+  });
+
+  it('does not use the fallback for non-GET requests', async () => {
+    const res = await request(makeApp({ clientDistDir: dir })).post('/projects/123');
+    expect(res.status).toBe(404);
   });
 
   it('caches hashed assets long-term', async () => {
