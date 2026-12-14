@@ -143,4 +143,34 @@ describe('client hosting', () => {
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
+
+  // Regression: the live deployment returned Express's HTML 404 for /api paths outside /api/v1.
+  it.each([
+    { method: 'get', path: '/api/nope', shown: '/api/nope' },
+    { method: 'get', path: '/api', shown: '/api' },
+    { method: 'get', path: '/api/', shown: '/api/' },
+    { method: 'get', path: '/api/v2/projects', shown: '/api/v2/projects' },
+    { method: 'post', path: '/api/nope', shown: '/api/nope' },
+    { method: 'delete', path: '/api/v1/meta/1', shown: '/api/v1/meta/1' },
+    { method: 'get', path: '/api/nope?token=abc', shown: '/api/nope' },
+  ] as const)('$method $path returns the JSON 404', async ({ method, path, shown }) => {
+    const res = await request(makeApp({ clientDistDir: dir }))[method](path);
+    expect(res.status).toBe(404);
+    expect(res.headers['content-type']).toMatch(/^application\/json/);
+    const { error } = apiErrorSchema.parse(res.body);
+    expect(error.code).toBe('NOT_FOUND');
+    expect(error.message).toBe(`No API route for ${method.toUpperCase()} ${shown}`);
+  });
+
+  it('answers HEAD on unknown API paths with a JSON 404 and no body', async () => {
+    const res = await request(makeApp({ clientDistDir: dir })).head('/api/nope');
+    expect(res.status).toBe(404);
+    expect(res.headers['content-type']).toMatch(/^application\/json/);
+  });
+
+  it('only treats the /api path segment as API (e.g. /apiary is a client route)', async () => {
+    const res = await request(makeApp({ clientDistDir: dir })).get('/apiary');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/^text\/html/);
+  });
 });

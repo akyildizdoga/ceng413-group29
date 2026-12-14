@@ -36,8 +36,9 @@ export function createApp(deps: AppDeps): Express {
   const api = express.Router();
   api.use(metaRouter(deps));
   // Feature routers (projects, epics, requirements, ...) are mounted here in later phases.
-  api.use(apiNotFound);
   app.use(API_BASE_PATH, api);
+  // Every unmatched /api path (any version, any method) gets the JSON 404, never the SPA or Express HTML page.
+  app.use('/api', apiNotFound);
 
   if (deps.clientDistDir) mountClient(app, deps.clientDistDir);
 

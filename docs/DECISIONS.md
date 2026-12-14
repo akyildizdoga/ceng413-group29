@@ -2,6 +2,14 @@
 
 Short entries; supersede instead of stacking.
 
+## Open questions
+
+- **HTTP → HTTPS redirect (pending, found 2026-12-14):** the public URL answers plain `http://` with 200 instead of redirecting to HTTPS. The redirect belongs at the platform edge (Cloudflare / VibeHub ingress), so the question for the instructor / platform team is whether it can be enabled for our domain. Until answered: no application-level redirect (it would need `trust proxy` and an exception for the probes). The app already sends HSTS and `upgrade-insecure-requests`, which protect browsers after their first HTTPS visit. Revisit before adding login (passwords or session cookies must never travel over plain HTTP).
+
+## 2026-12-14 — Unknown API paths
+
+- Every unmatched `/api` path (any version, any method) returns the JSON `NOT_FOUND` error, never the SPA page or Express's HTML 404. The message shows the path without the query string.
+
 ## 2026-12-12 — Phase 0 foundation (approved by the team)
 
 - **Stack:** React + TypeScript + Vite + Tailwind CSS; Node.js 24 LTS + Express 5; PostgreSQL 16 (existing VibeHub component); Drizzle ORM; Zod; Vitest; Docker; GitHub Actions.
