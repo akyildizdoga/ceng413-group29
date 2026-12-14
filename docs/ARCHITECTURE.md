@@ -5,24 +5,24 @@
 One Node.js 24 process (Express 5) per instance serves:
 
 - `GET /healthz`, `GET /readyz` — VibeHub probes, unauthenticated, registered before other middleware
-- `/api/v1/*` — JSON API (Zod-validated, uniform error body `{ error: { code, message, details? } }`)
+- `/api/v1/*` — JSON API (Zod-validated, uniform error body `{ error: { code, message, details? } }`); any other `/api` path → JSON 404
 - everything else — the Vite-built React app from `client/dist`, with SPA fallback to `index.html`
 
 Startup: load config from env → create pg pool → listen on `PORT` (default 8080) → apply migrations (advisory lock, retried while the database starts) → mark ready. `/readyz` is 503 until then, and again from the moment `SIGTERM` arrives; shutdown drains requests, closes the pool and exits within `SHUTDOWN_TIMEOUT_MS`.
 
 State: none on container disk. All data lives in PostgreSQL via `DATABASE_URL`. Live updates (FR-23) are introduced in their feature phase.
 
-## VibeHub snapshot (from `vibehub_get_context`, 2026-12-12)
+## VibeHub snapshot (from `vibehub_get_context`, 2026-12-14)
 
-| Item          | Value                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------- |
-| Project       | CENG413 Group 29                                                                       |
-| Service       | `group-29-web`, branch `main`, `Dockerfile` at repo root, build context `.`            |
-| Port          | 8080 (`EXPOSE 8080`), probes `/healthz` (liveness), `/readyz` (readiness), 1 s timeout |
-| Replicas      | 1 desired (the app is written to run with more)                                        |
-| Components    | PostgreSQL 16.6, linked → `DATABASE_URL`                                               |
-| Web           | Not exposed yet; platform auth off; SSO and AI Gateway unavailable (instructor)        |
-| Deploy status | Never deployed (placeholder image)                                                     |
+| Item          | Value                                                                                                                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project       | CENG413 Group 29                                                                                                                                                                                           |
+| Service       | `group-29-web`, branch `main`, `Dockerfile` at repo root, build context `.`                                                                                                                                |
+| Port          | 8080 (`EXPOSE 8080`), probes `/healthz` (liveness), `/readyz` (readiness), 1 s timeout                                                                                                                     |
+| Replicas      | 1 desired (the app is written to run with more)                                                                                                                                                            |
+| Components    | PostgreSQL 16.6, linked → `DATABASE_URL`                                                                                                                                                                   |
+| Web           | Public at https://ripple-group29.okan-uni.atptech.services (Cloudflare in front); platform auth off; SSO and AI Gateway unavailable (instructor); HTTP→HTTPS redirect is an open question (`DECISIONS.md`) |
+| Deploy status | Running: release `20261214.1`, build of `main` at `150c1f4`, 1/1 ready                                                                                                                                     |
 
 ## Environment variables
 

@@ -16,9 +16,11 @@ function body(code: string, message: string, details?: unknown): ApiError {
   return { error: details === undefined ? { code, message } : { code, message, details } };
 }
 
-/** JSON 404 for unknown /api routes (the SPA fallback handles everything else). */
+/** JSON 404 for every unknown /api path (the SPA fallback handles everything else). */
 export const apiNotFound: RequestHandler = (req, res) => {
-  res.status(404).json(body('NOT_FOUND', `No API route for ${req.method} ${req.baseUrl}${req.path}`));
+  // Path only: the query string is never echoed back (it may carry values that do not belong in responses).
+  const path = req.originalUrl.split('?')[0];
+  res.status(404).json(body('NOT_FOUND', `No API route for ${req.method} ${path}`));
 };
 
 /** Last middleware: uniform JSON errors, no stack traces or internals sent to clients. */

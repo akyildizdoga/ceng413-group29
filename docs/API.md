@@ -1,6 +1,6 @@
 # API index
 
-Request/response shapes are the Zod schemas in `shared/src/`. Errors: `{ "error": { "code", "message", "details"? } }`.
+Request/response shapes are the Zod schemas in `shared/src/`. Errors: `{ "error": { "code", "message", "details"? } }`. Any unknown `/api` path or method returns `404` with code `NOT_FOUND`.
 
 | Method | Path           | Purpose                                                  | Contract              |
 | ------ | -------------- | -------------------------------------------------------- | --------------------- |
