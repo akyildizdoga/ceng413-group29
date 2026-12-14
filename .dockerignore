@@ -1,0 +1,21 @@
+# Keep the build context small and free of secrets. The Dockerfile copies only what it needs.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.vibehub
+.vscode
+.idea
+.claude
+.cursor
+docs
+scripts
+compose.yaml
+**/*.md
+.env
+.env.*
+*.pem
+*.key
+*.log

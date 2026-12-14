@@ -1,0 +1,40 @@
+{
+  "name": "ripple",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ripple - requirements, sprints and tests tracker (CENG413 Group 29)",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @ripple/shared",
+    "build": "npm run build:shared && npm run build -w @ripple/server && npm run build -w @ripple/client",
+    "dev:server": "npm run build:shared && npm run dev -w @ripple/server",
+    "dev:client": "npm run dev -w @ripple/client",
+    "start": "node server/dist/index.js",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run build:shared && npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate -w @ripple/server",
+    "db:migrate": "npm run db:migrate -w @ripple/server",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
