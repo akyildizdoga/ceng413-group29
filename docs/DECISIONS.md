@@ -6,6 +6,18 @@ Short entries; supersede instead of stacking.
 
 - **HTTP → HTTPS redirect (pending, found 2026-12-14):** the public URL answers plain `http://` with 200 instead of redirecting to HTTPS. The redirect belongs at the platform edge (Cloudflare / VibeHub ingress), so the question for the instructor / platform team is whether it can be enabled for our domain. Until answered: no application-level redirect (it would need `trust proxy` and an exception for the probes). The app already sends HSTS and `upgrade-insecure-requests`, which protect browsers after their first HTTPS visit. Revisit before adding login (passwords or session cookies must never travel over plain HTTP).
 
+## 2026-12-15 — Data model, contracts and work streams (approved by the team)
+
+- **Schema:** 12 tables in `server/src/db/schema/` (one file per stream), first migration `0000_data_model`. Same-project composite foreign keys, check constraints and a partial unique index enforce the hard rules in the database.
+- **Statuses derived, never stored**, by pure functions in `shared/src/status/`.
+- **Historical traceability (Q6)** without versioning: runs copy requirement links and step text at start.
+- **Simplified for the 8-day schedule:** no optimistic concurrency, no pagination, no test-case version (`steps_version`), no sprint completion snapshot. Consequences listed in `DATA_MODEL.md` § limitations; E14 changed, E7 dropped.
+- **Step changes reset a test to Not Run (E6), without a version column:** the test's current steps are compared with its latest run's step snapshot. Added in review on 2026-12-15, because without it a passed test stayed Passed after a never-run step was added, contradicting the instructor rule "all steps pass → test passes".
+- **E12 enforced by the database:** generated `sprints.is_completed`, copied into `sprint_requirements` by a cascading foreign key, plus a partial unique index. Chosen over a trigger or service-only check: declarative and race-free.
+- **Live status:** polling every 5 s plus refetch after the user's own changes; SSE optional. Supersedes the SSE + LISTEN/NOTIFY plan.
+- **Design decisions Q2–Q13** accepted as project rules [P] (`DATA_MODEL.md`). They are not instructor requirements.
+- **Ownership:** streams A–D (`MODULES.md`); member names are not recorded in the repository.
+
 ## 2026-12-14 — Unknown API paths
 
 - Every unmatched `/api` path (any version, any method) returns the JSON `NOT_FOUND` error, never the SPA page or Express's HTML 404. The message shows the path without the query string.

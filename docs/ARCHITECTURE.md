@@ -10,7 +10,7 @@ One Node.js 24 process (Express 5) per instance serves:
 
 Startup: load config from env → create pg pool → listen on `PORT` (default 8080) → apply migrations (advisory lock, retried while the database starts) → mark ready. `/readyz` is 503 until then, and again from the moment `SIGTERM` arrives; shutdown drains requests, closes the pool and exits within `SHUTDOWN_TIMEOUT_MS`.
 
-State: none on container disk. All data lives in PostgreSQL via `DATABASE_URL`. Live updates (FR-23) are introduced in their feature phase.
+State: none on container disk. All data lives in PostgreSQL via `DATABASE_URL` (tables: `DATA_MODEL.md`). Live updates (FR-23): the client polls every 5 s (`STATUS_POLL_INTERVAL_MS`) and refetches after its own changes — no extra component, works with any number of replicas. SSE is optional.
 
 ## VibeHub snapshot (from `vibehub_get_context`, 2026-12-14)
 

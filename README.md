@@ -58,7 +58,7 @@ npm run dev:client        # UI on http://localhost:5173 (proxies /api to 8080)
 | `npm test`            | Unit tests; database integration tests run when `TEST_DATABASE_URL` is set     |
 | `npm run build`       | Build shared, server and client                                                |
 | `npm start`           | Run the built server (serves the client too)                                   |
-| `npm run db:generate` | Create a SQL migration from `server/src/db/schema.ts`                          |
+| `npm run db:generate` | Create a SQL migration from `server/src/db/schema/` (`-- --name <short_name>`) |
 | `npm run db:migrate`  | Apply migrations to `DATABASE_URL` (the server also does this at startup)      |
 
 ## Configuration
