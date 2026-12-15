@@ -36,19 +36,22 @@ Individual FR definitions [P]: see `docs/FEATURES.md`.
 - Requirement and sprint statuses update immediately when test results change.
 - Full traceability: epic → requirement → test case → step → result.
 
-## Proposed rules for unspecified cases [P]
+## Project rules for unspecified cases [P]
 
-To be confirmed before Phase 4 (execution). Highlights:
+Approved by the team on 2026-12-15. These are **our** interpretations, not instructor requirements. Highlights:
 
 - A requirement with no linked tests is **No Tests**, never Verified.
 - A test with zero steps cannot be executed.
 - The latest non-aborted run of a test decides its status; older runs stay in history.
-- Editing a test's steps after a run makes it Not Run again; runs keep a snapshot of the step text.
+- Runs keep a snapshot of the step text and of the linked requirements, so history stays accurate after edits.
+- If a test's steps change after its latest run (added, removed, edited or reordered), the test is **Not Run** until it is run again: "all steps passed" must mean the current steps.
+- A requirement is in at most one sprint that is not Completed.
 - Records with execution history are archived, never deleted.
 - One Active sprint per project; Planned → Active → Completed.
 - A failed step requires an actual-result description.
+- Statuses refresh by polling every few seconds and immediately after the user's own changes.
 
-The full list (E1–E20) is in the Phase 0 planning record; it moves into `docs/INVARIANTS.md` only once approved.
+Full list (E1–E20 with conflicts flagged, decisions Q2–Q13, simplifications and their limitations): `docs/DATA_MODEL.md`.
 
 ## Optional features [I] — only after the mandatory scope works
 

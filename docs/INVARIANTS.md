@@ -24,3 +24,13 @@ Hard rules. Breaking one needs a team decision recorded in `DECISIONS.md`.
 12. Commit, push, VibeHub build/deploy and platform-setting changes need explicit approval.
 13. Tests never touch the shared VibeHub database (`TEST_DATABASE_URL` only).
 14. Product rules marked [I] in `PRODUCT.md` are implemented exactly; [P] rules only after approval.
+
+## Data (approved 2026-12-15, details in `DATA_MODEL.md`)
+
+15. Statuses (run, test, requirement, sprint) are derived on read by `shared/src/status/derive.ts`, never stored or re-implemented elsewhere.
+16. Rows that belong to a project reference their parents in the **same project** (composite foreign keys).
+17. At most one Active sprint per project, and a requirement in at most one non-Completed sprint (partial unique indexes).
+18. Records with execution history are archived, never deleted (`restrict` foreign keys).
+19. A run copies the test's requirement links (`test_run_requirements`) and step text (`step_results`) when it starts; history reads those copies. A test whose current steps differ from its latest run's copy is Not Run.
+20. A failed step needs an actual result (Zod and a database check).
+21. One schema change per pull request; generated migrations are never edited by hand.

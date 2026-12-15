@@ -3,7 +3,10 @@
 ```
 shared/src/                 Zod API contracts + pure domain logic (imported by client and server)
   app-info.ts               GET /api/v1/meta contract, app constants
-  errors.ts                 Uniform API error body
+  errors.ts                 Uniform API error body + error codes / HTTP statuses
+  polling.ts                STATUS_POLL_INTERVAL_MS (live status refresh)
+  contracts/                Zod request/response schemas per area + enums, limits (docs/API.md)
+  status/derive.ts          Pure status rules: run, test, requirement, sprint (docs/DATA_MODEL.md)
 
 server/src/
   index.ts                  Process entry: config → pool → listen → migrations → ready; SIGTERM wiring
@@ -13,7 +16,8 @@ server/src/
   static.ts                 Serves client/dist with SPA fallback
   db/pool.ts                pg pool from DATABASE_URL + readiness check
   db/migrate.ts             Startup migrations under a Postgres advisory lock
-  db/schema.ts              Drizzle table definitions (empty in Phase 0)
+  db/schema/                Drizzle tables, one file per stream (docs/DATA_MODEL.md, docs/MODULES.md)
+  db/schema.integration.test.ts  Real migrations on a throw-away database; DB-enforced rules
   middleware/errors.ts      JSON 404 for /api, error handler
   modules/<feature>/        One folder per feature: *.routes.ts, service, repository, tests
   test/helpers.ts           Test logger + TEST_DATABASE_URL guard
