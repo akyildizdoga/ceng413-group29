@@ -1,6 +1,5 @@
-import { LandingPage } from '../features/landing/LandingPage';
+import { WorkspacePage } from '../features/landing/WorkspacePage';
 
-/** Application root. Routing and data providers are added when the first feature pages arrive. */
 export function App() {
-  return <LandingPage />;
+  return <WorkspacePage />;
 }
