@@ -77,12 +77,18 @@ describe('API', () => {
     '/api/v1/projects/1/epics',
     '/api/v1/requirements/1',
     '/api/v1/test-cases/1',
-    '/api/v1/runs/1',
     '/api/v1/sprints/1/board',
   ])('GET %s on an empty feature router returns the JSON 404', async (path) => {
     const res = await request(makeApp()).get(path);
     expect(res.status).toBe(404);
     expect(apiErrorSchema.parse(res.body).error.code).toBe('NOT_FOUND');
+  });
+
+  // The runs router now has GET /runs/:runId (D2a-1): a malformed id is a validation error, not a 404.
+  it('GET /api/v1/runs/1 returns 400 VALIDATION_ERROR (run id is not a UUID)', async () => {
+    const res = await request(makeApp()).get('/api/v1/runs/1');
+    expect(res.status).toBe(400);
+    expect(apiErrorSchema.parse(res.body).error.code).toBe('VALIDATION_ERROR');
   });
 
   it('malformed JSON bodies return 400 without internals', async () => {
