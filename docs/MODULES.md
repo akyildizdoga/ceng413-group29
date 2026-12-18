@@ -11,7 +11,7 @@ Four streams work in parallel. Each owns its server module, client feature folde
 
 FR-22 (sprint progress and health) is served by stream A's board and dashboard; the pure rule `deriveSprintProgress` stays in D's `shared/src/status/` and A only calls it.
 
-Every module folder and its router (`modules/<name>/<name>.routes.ts`, `<name>Router(deps)`) already exists and is mounted by `app.ts` (F-02). Streams fill in their own files; only stream A edits `app.ts`, the client route table, navigation, `client/src/api/` and package files.
+Every module folder and its router (`modules/<name>/<name>.routes.ts`, `<name>Router(deps)`) already exists and is mounted by `app.ts` (F-02). Streams fill in their own files; only stream A edits `app.ts` and the server package files. The client shell (F-02b: route table, layout and navigation, `client/src/api/`, shared UI components, client dependencies) was reassigned to stream B on 2026-12-18; other streams render their pages inside it.
 
 ## Dependencies
 
