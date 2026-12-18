@@ -1,5 +1,4 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
-import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import {
   deriveRequirementStatus,
   deriveRunOutcome,
@@ -11,22 +10,16 @@ import {
   type StepText,
   type TestStatus,
 } from '@ripple/shared';
+import type { DbOrTx } from '../../db/client.js';
 import { requirementTests, stepResults, testCases, testRuns, testSteps } from '../../db/schema/index.js';
 
 // Data access for derived statuses (FR-20, FR-21). Owner: stream D.
 //
-// Three parts:
-// 1. load*    - bulk queries: a fixed number of queries however many ids are asked for (no N+1).
-// 2. build*   - pure functions: group the rows and call the shared rules in @ripple/shared
+// Two parts, joined by status.service.ts:
+// 1. load*  - bulk queries: a fixed number of queries however many ids are asked for (no N+1).
+//    Read-only, so they take a DbOrTx and also work inside a caller's transaction.
+// 2. build* - pure functions: group the rows and call the shared rules in @ripple/shared
 //    (shared/src/status/derive.ts). No status rule is written here, and no status is ever stored.
-// 3. compute* - load + build in one call. status.service.ts (created by the integration
-//    scaffold, A1) returns these from getTestStatuses / getRequirementStatuses.
-
-/**
- * Any Drizzle Postgres database or transaction. Only `select` is needed, so the service can
- * call these queries inside a transaction too.
- */
-export type StatusReader = Pick<PgDatabase<PgQueryResultHKT>, 'select'>;
 
 // ---- Row shapes returned by the queries --------------------------------------------------------
 
@@ -74,7 +67,7 @@ export interface RequirementTestLinkRow {
  * Every run is loaded (aborted ones too): choosing the run that decides is a status rule (E3, E5),
  * so it stays in deriveTestStatus instead of being repeated in SQL.
  */
-export async function loadTestStatusRows(db: StatusReader, testCaseIds: readonly string[]): Promise<TestStatusRows> {
+export async function loadTestStatusRows(db: DbOrTx, testCaseIds: readonly string[]): Promise<TestStatusRows> {
   if (testCaseIds.length === 0) return { runs: [], stepResults: [], currentSteps: [] };
   const ids = [...testCaseIds];
 
@@ -121,7 +114,7 @@ export async function loadTestStatusRows(db: StatusReader, testCaseIds: readonly
  * One query. A requirement with no row here has no tests (-> No Tests, Q11).
  */
 export async function loadRequirementTestLinks(
-  db: StatusReader,
+  db: DbOrTx,
   requirementIds: readonly string[],
 ): Promise<RequirementTestLinkRow[]> {
   if (requirementIds.length === 0) return [];
@@ -191,35 +184,6 @@ export function buildRequirementStatuses(
   return statuses;
 }
 
-// ---- Load + build ------------------------------------------------------------------------------
-
-/** Status of each test case. 3 queries (none for an empty list). */
-export async function computeTestStatuses(
-  db: StatusReader,
-  testCaseIds: readonly string[],
-): Promise<Map<string, TestStatus>> {
-  const ids = unique(testCaseIds);
-  return buildTestStatuses(ids, await loadTestStatusRows(db, ids));
-}
-
-/**
- * Status of each requirement from its current, non-archived linked tests.
- * 1 query for the links + 3 for the linked tests' statuses (only 1 when nothing is linked).
- */
-export async function computeRequirementStatuses(
-  db: StatusReader,
-  requirementIds: readonly string[],
-): Promise<Map<string, RequirementStatus>> {
-  const ids = unique(requirementIds);
-  const links = await loadRequirementTestLinks(db, ids);
-  // A test linked to several requirements is loaded once (computeTestStatuses removes duplicates).
-  const testStatuses = await computeTestStatuses(
-    db,
-    links.map((link) => link.testCaseId),
-  );
-  return buildRequirementStatuses(ids, links, testStatuses);
-}
-
 // ---- Small helpers -----------------------------------------------------------------------------
 
 /** Groups items by a key, keeping their order. (Map.groupBy needs ES2024; the project targets ES2023.) */
@@ -231,11 +195,6 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
     else groups.set(keyOf(item), [item]);
   }
   return groups;
-}
-
-/** The ids without duplicates, in their first order. */
-function unique(ids: readonly string[]): string[] {
-  return [...new Set(ids)];
 }
 
 /** A copy sorted by position (the input is not changed). */

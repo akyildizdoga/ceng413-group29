@@ -1,21 +1,18 @@
 import type { RequirementStatus, RunState, StepOutcome, TestStatus } from '@ripple/shared';
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { describe, expect, expectTypeOf, it } from 'vitest';
-import type * as schema from '../../db/schema/index.js';
+import { describe, expect, it } from 'vitest';
 import {
   buildRequirementStatuses,
   buildTestStatuses,
   type CurrentStepRow,
   type RequirementTestLinkRow,
   type RunRow,
-  type StatusReader,
   type StepResultRow,
   type TestStatusRows,
 } from './status.repository.js';
 
 // Pure half of the status repository: rows -> statuses, no database.
-// The queries (load*) and the load + build functions (compute*) are tested against a real,
-// migrated database in status.repository.integration.test.ts.
+// The queries (load*) and the public service (getTestStatuses / getRequirementStatuses) are tested
+// against a real, migrated database in status.service.integration.test.ts.
 
 // ---- Builders ----------------------------------------------------------------------------------
 
@@ -272,13 +269,5 @@ describe('test status feeding requirement status', () => {
     },
   ])('$name', ({ rows, expected }) => {
     expect(requirementStatus(rows)).toBe(expected);
-  });
-});
-
-// ---- Types -------------------------------------------------------------------------------------
-
-describe('StatusReader', () => {
-  it('accepts a Drizzle node-postgres database (checked by the type checker)', () => {
-    expectTypeOf<NodePgDatabase<typeof schema>>().toExtend<StatusReader>();
   });
 });
