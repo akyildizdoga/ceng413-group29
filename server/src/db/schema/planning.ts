@@ -19,7 +19,7 @@ export const epics = pgTable(
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
     priority: priorityEnum('priority').notNull().default('medium'),
-    /** Manual order, 0-based, unique per project (FR-04). See docs/DATA_MODEL.md for the reorder pattern. */
+    /** Manual order, 1..n, unique per project (FR-04). Change it only with the helpers in db/helpers.ts. */
     position: integer('position').notNull(),
     archivedAt: archivedAt(),
     ...timestamps,
@@ -68,6 +68,7 @@ export const acceptanceCriteria = pgTable(
     requirementId: uuid('requirement_id')
       .notNull()
       .references(() => requirements.id, { onDelete: 'cascade' }),
+    /** Order 1..n, unique per requirement (FR-06). Change it only with the helpers in db/helpers.ts. */
     position: integer('position').notNull(),
     text: text('text').notNull(),
     ...timestamps,

@@ -5,10 +5,17 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { appInfoSchema, apiErrorSchema } from '@ripple/shared';
 import { createApp, type AppDeps } from './app.js';
+import { createDb } from './db/client.js';
+import { createPool } from './db/pool.js';
 import { silentLogger } from './test/helpers.js';
+
+// These tests never query the database. pg connects lazily, so this pool to a closed port never opens
+// a connection; it only satisfies AppDeps.db.
+const unusedDb = createDb(createPool('postgres://unused@127.0.0.1:1/unused', 1, silentLogger));
 
 function makeApp(overrides: Partial<AppDeps> = {}) {
   return createApp({
+    db: unusedDb,
     logger: silentLogger,
     version: '9.9.9',
     isAcceptingTraffic: () => true,
@@ -62,6 +69,20 @@ describe('API', () => {
     const { error } = apiErrorSchema.parse(res.body);
     expect(error.code).toBe('NOT_FOUND');
     expect(error.message).toBe('No API route for GET /api/v1/nope');
+  });
+
+  // The six feature routers are mounted (F-02) but empty: their paths must still get the JSON 404.
+  it.each([
+    '/api/v1/projects',
+    '/api/v1/projects/1/epics',
+    '/api/v1/requirements/1',
+    '/api/v1/test-cases/1',
+    '/api/v1/runs/1',
+    '/api/v1/sprints/1/board',
+  ])('GET %s on an empty feature router returns the JSON 404', async (path) => {
+    const res = await request(makeApp()).get(path);
+    expect(res.status).toBe(404);
+    expect(apiErrorSchema.parse(res.body).error.code).toBe('NOT_FOUND');
   });
 
   it('malformed JSON bodies return 400 without internals', async () => {

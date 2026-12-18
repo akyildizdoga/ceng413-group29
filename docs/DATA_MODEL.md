@@ -58,11 +58,11 @@ Archiving sets `archived_at`; unarchiving clears it (Q3). Archived items are lef
 
 ### Ordering
 
-Epics, acceptance criteria and test steps have a `position`, unique per parent. Reorder in **one transaction, two phases**: first set every position to its negative (`position = -position`), then write the final 1…n. This avoids clashing with the unique constraint midway. Tested in `server/src/db/schema.integration.test.ts`.
+Epics, acceptance criteria and test steps have a `position`, 1…n, unique per parent. Change positions only with `appendPosition`, `reorderChildren` and `deleteChildAndRenumber` (`server/src/db/helpers.ts`). They lock the parent row first (`docs/INVARIANTS.md` § locking), then reorder in **one transaction, two phases**: first `position = -position - 1` (always ≤ −1, so no clash even with a stray 0), then the final 1…n. Tested in `server/src/db/helpers.integration.test.ts`.
 
 ### Keys (E18, Q12)
 
-Keys are `<PROJECT>-EP-001`, `<PROJECT>-REQ-001`, `<PROJECT>-TC-001`. The service increments the project's counter with `UPDATE projects SET requirement_seq = requirement_seq + 1 … RETURNING` inside the same transaction as the insert; the row lock serialises concurrent creates. Keys are never reused.
+Keys are `<PROJECT>-EP-001`, `<PROJECT>-REQ-001`, `<PROJECT>-TC-001`. `nextKey(tx, projectId, kind)` (`server/src/db/helpers.ts`) increments the project's counter with `UPDATE projects SET requirement_seq = requirement_seq + 1 … RETURNING` inside the same transaction as the insert; the row lock serialises concurrent creates. Keys are never reused.
 
 ## Statuses — derived, never stored
 

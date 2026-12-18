@@ -1,5 +1,7 @@
 # Local development database only - not used on VibeHub.
-# Start: docker compose up -d    Stop: docker compose down
+# Start: docker compose -p ripple up -d --wait    Stop: docker compose -p ripple down
+# Always use -p ripple: otherwise the project name comes from the folder and a second, empty Postgres
+# can start on the same port.
 # Passwordless (trust auth) and bound to 127.0.0.1 so it is reachable only from this machine.
 services:
   postgres:

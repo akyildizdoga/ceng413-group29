@@ -6,6 +6,18 @@ Short entries; supersede instead of stacking.
 
 - **HTTP → HTTPS redirect (pending, found 2026-12-14):** the public URL answers plain `http://` with 200 instead of redirecting to HTTPS. The redirect belongs at the platform edge (Cloudflare / VibeHub ingress), so the question for the instructor / platform team is whether it can be enabled for our domain. Until answered: no application-level redirect (it would need `trust proxy` and an exception for the probes). The app already sends HSTS and `upgrade-insecure-requests`, which protect browsers after their first HTTPS visit. Revisit before adding login (passwords or session cookies must never travel over plain HTTP).
 
+## 2026-12-18 — busybox CVE-2026-124747 in the base image
+
+- Trivy (CI, and VibeHub for the running image) found CVE-2026-124747 (HIGH) in `busybox`, `busybox-binsh` and `ssl_client` 1.38.0-r9 of the pinned `node:24.24.0-alpine3.25` base; fixed in 1.38.0-r12. The newest digest of that tag (Alpine 3.25.1, also `node:24-alpine`) still ships r9, so the runtime stage runs `apk upgrade --no-cache busybox busybox-binsh ssl_client` (r13 today) before switching to the non-root user. The digest pin is kept; the finding is fixed, not ignored. Rescan: 0 HIGH/CRITICAL, 0 secrets. Remove the line when a base digest ships busybox ≥ 1.38.0-r12. Side effect: the runtime image is no longer byte-for-byte reproducible from the digest alone (the upgrade takes the current Alpine package).
+
+## 2026-12-17 — Integration scaffold F-02 and locking protocol
+
+- **Shared write helpers** in `server/src/db/helpers.ts` (`assertProjectWritable`, `nextKey`, `appendPosition`, `reorderChildren`, `deleteChildAndRenumber`) so the four streams lock and number rows the same way.
+- **Locking protocol** (`INVARIANTS.md` 22–25): project row `FOR NO KEY UPDATE` first, then list parent, test case, sprint. Stream D proposed `FOR SHARE` on the project; rejected because a transaction that then updates the project's key counter (`nextKey`, epic positions) would deadlock with a second one doing the same. Cost of the chosen lock: writes within one project run one after another (each a few milliseconds). Stream D's lock order and Stream C's / D's row locks on test cases and sprints are kept.
+- **Parent locks use `FOR NO KEY UPDATE`, not `FOR UPDATE`**: no one changes a parent's id, and `FOR UPDATE` would also block foreign-key inserts that reference the parent (e.g. a new run of that test case).
+- **Postgres errors → API errors** in one place (`server/src/http/errors.ts`): 23505 / 23503 → 409, 23514 → 422, 22P02 → 400. Drizzle wraps driver errors (`DrizzleQueryError.cause`), so both levels are checked.
+- **Home page:** the projects list replaces the Phase 0 landing page; version and database status from `/api/v1/meta` move to the app footer (client shell, F-02b).
+
 ## 2026-12-15 — Data model, contracts and work streams (approved by the team)
 
 - **Schema:** 12 tables in `server/src/db/schema/` (one file per stream), first migration `0000_data_model`. Same-project composite foreign keys, check constraints and a partial unique index enforce the hard rules in the database.

@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { createDb } from './db/client.js';
 import { checkDatabase, createPool } from './db/pool.js';
 import { runMigrations } from './db/migrate.js';
 import { loadLocalEnvFile } from './env-file.js';
@@ -44,6 +45,7 @@ async function main(): Promise<void> {
 
   const state = { ready: false, stopping: false };
   const app = createApp({
+    db: createDb(pool),
     logger,
     version: readVersion(),
     isAcceptingTraffic: () => state.ready && !state.stopping,

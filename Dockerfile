@@ -33,6 +33,10 @@ FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \
     PORT=8080
 WORKDIR /app
+# CVE-2026-124747 (HIGH, busybox): the pinned base ships busybox 1.38.0-r9; the fix is 1.38.0-r12.
+# No node:24 Alpine digest includes it yet (checked 2026-12-18), so upgrade just these packages.
+# Remove this line once a base digest ships busybox >= 1.38.0-r12 (docs/DECISIONS.md).
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
 # The package managers are not needed at runtime; removing them shrinks the image and its scan surface.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
            /usr/local/lib/node_modules/corepack /usr/local/bin/corepack \

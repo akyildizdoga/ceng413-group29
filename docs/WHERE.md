@@ -9,18 +9,27 @@ shared/src/                 Zod API contracts + pure domain logic (imported by c
   status/derive.ts          Pure status rules: run, test, requirement, sprint (docs/DATA_MODEL.md)
 
 server/src/
-  index.ts                  Process entry: config → pool → listen → migrations → ready; SIGTERM wiring
-  app.ts                    Express app: probes, logging, helmet, /api/v1 router, client hosting, errors
+  index.ts                  Process entry: config → pool → db → listen → migrations → ready; SIGTERM wiring
+  app.ts                    Express app: probes, logging, helmet, /api/v1 + feature routers, client hosting, errors
   config.ts                 Environment variables (Zod-validated, never echoes values)
   lifecycle.ts              Graceful shutdown
   static.ts                 Serves client/dist with SPA fallback
   db/pool.ts                pg pool from DATABASE_URL + readiness check
+  db/client.ts              createDb(pool): Drizzle with the full schema; types Db, Tx, DbOrTx
+  db/helpers.ts             assertProjectWritable, nextKey, appendPosition, reorderChildren,
+                            deleteChildAndRenumber; locking protocol (docs/INVARIANTS.md 22-25)
   db/migrate.ts             Startup migrations under a Postgres advisory lock
   db/schema/                Drizzle tables, one file per stream (docs/DATA_MODEL.md, docs/MODULES.md)
   db/schema.integration.test.ts  Real migrations on a throw-away database; DB-enforced rules
-  middleware/errors.ts      JSON 404 for /api, error handler
-  modules/<feature>/        One folder per feature: *.routes.ts, service, repository, tests
+  http/errors.ts            HttpError, notFound, ruleViolation; JSON 404 for /api; error handler (Postgres codes)
+  http/validate.ts          parseBody / parseQuery / parseParams with the shared Zod schemas -> 400
+  modules/<feature>/        One folder per feature: <feature>.routes.ts (mounted), service, tests
+  modules/runs/status.service.ts  getTestStatuses / getRequirementStatuses (stream D; used by every stream)
   test/helpers.ts           Test logger + TEST_DATABASE_URL guard
+  test/db.ts                createTestDatabase(): throw-away migrated database on TEST_DATABASE_URL
+  test/app.ts               createTestApp(db) for Supertest
+  test/fixtures.ts          Direct-insert builders: project, epic, requirement, criterion, test case + steps,
+                            link, sprint, membership, run with step results and requirement links
 server/drizzle/             Generated SQL migrations (committed)
 
 client/src/
