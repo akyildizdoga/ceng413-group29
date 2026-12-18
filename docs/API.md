@@ -29,6 +29,16 @@ All under `/api/v1`. Writes in an archived project → `422` (E17). Rules: `serv
 | PUT    | `/sprints/:sprintId/requirements/:requirementId` | Add a requirement; adding it again is a no-op                               | → 204                                     | 422 Completed; 404 not in this project; 422 archived requirement; 409 in another open sprint (E12) |
 | DELETE | `/sprints/:sprintId/requirements/:requirementId` | Remove a requirement (also from an Active sprint); runs keep their history  | → 204                                     | 422 Completed; 404 not in the sprint                                                               |
 
+### Test runs (stream D, FR-18)
+
+All under `/api/v1`. A run copies the test case's current steps (positions 1..n) and requirement links; its outcome is derived. Reads also work in archived projects. Rules: `server/src/modules/runs/runs.service.ts`.
+
+| Method | Path                           | Purpose                                                                          | Contract → response                          | Errors besides 400 / 404                                                                                       |
+| ------ | ------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| POST   | `/test-cases/:testCaseId/runs` | Start a run                                                                      | `startRunSchema` → 201 `testRunDetailSchema` | 422 no steps (E2), archived project (E17), archived test case (Q17), sprint not this project's Active one (Q7) |
+| GET    | `/runs/:runId`                 | One run with its step results in position order                                  | → `testRunDetailSchema`                      | —                                                                                                              |
+| GET    | `/test-cases/:testCaseId/runs` | Runs of a test case, newest first, requirement ids as at run start; `[]` if none | → `testRunSchema[]`                          | —                                                                                                              |
+
 ## Planned — not implemented yet
 
 All under `/api/v1`. No pagination, no optimistic concurrency (`docs/DATA_MODEL.md` § limitations). Archive / unarchive = `POST …/archive`, `POST …/unarchive`.
@@ -43,5 +53,5 @@ All under `/api/v1`. No pagination, no optimistic concurrency (`docs/DATA_MODEL.
 | C      | Test cases           | `GET` `POST /projects/:pid/test-cases` · `GET` `PATCH /test-cases/:id` · archive / unarchive · `POST /test-cases/:id/copy`                                                       | `createTestCaseSchema`, `updateTestCaseSchema`, `copyTestCaseSchema`            |
 | C      | Steps                | `GET` `POST /test-cases/:id/steps` · `PATCH` `DELETE /steps/:id` · `PUT /test-cases/:id/steps/order`                                                                             | `createTestStepSchema`, `updateTestStepSchema`, `reorderSchema`                 |
 | A      | Board                | `GET /sprints/:id/board`                                                                                                                                                         | response `sprintBoardSchema`                                                    |
-| D      | Runs                 | `POST /test-cases/:id/runs` · `GET /runs/:id` · `PUT /runs/:id/steps/:position` · `POST /runs/:id/complete` · `POST /runs/:id/abort`                                             | `startRunSchema`, `recordStepResultSchema`; response `testRunDetailSchema`      |
-| D      | History              | `GET /test-cases/:id/runs` · `GET /requirements/:id/runs` · `GET /sprints/:id/runs`                                                                                              | response `testRunSchema[]`                                                      |
+| D      | Runs                 | `PUT /runs/:id/steps/:position` (position 1..n) · `POST /runs/:id/complete` · `POST /runs/:id/abort`                                                                             | `recordStepResultSchema`; response `testRunDetailSchema`                        |
+| D      | History              | `GET /requirements/:id/runs` · `GET /sprints/:id/runs`                                                                                                                           | response `testRunSchema[]`                                                      |
