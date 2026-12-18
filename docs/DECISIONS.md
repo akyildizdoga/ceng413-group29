@@ -6,6 +6,10 @@ Short entries; supersede instead of stacking.
 
 - **HTTP → HTTPS redirect (pending, found 2026-12-14):** the public URL answers plain `http://` with 200 instead of redirecting to HTTPS. The redirect belongs at the platform edge (Cloudflare / VibeHub ingress), so the question for the instructor / platform team is whether it can be enabled for our domain. Until answered: no application-level redirect (it would need `trust proxy` and an exception for the probes). The app already sends HSTS and `upgrade-insecure-requests`, which protect browsers after their first HTTPS visit. Revisit before adding login (passwords or session cookies must never travel over plain HTTP).
 
+## 2026-12-18 — busybox CVE-2026-124747 in the base image
+
+- Trivy (CI, and VibeHub for the running image) found CVE-2026-124747 (HIGH) in `busybox`, `busybox-binsh` and `ssl_client` 1.38.0-r9 of the pinned `node:24.24.0-alpine3.25` base; fixed in 1.38.0-r12. The newest digest of that tag (Alpine 3.25.1, also `node:24-alpine`) still ships r9, so the runtime stage runs `apk upgrade --no-cache busybox busybox-binsh ssl_client` (r13 today) before switching to the non-root user. The digest pin is kept; the finding is fixed, not ignored. Rescan: 0 HIGH/CRITICAL, 0 secrets. Remove the line when a base digest ships busybox ≥ 1.38.0-r12. Side effect: the runtime image is no longer byte-for-byte reproducible from the digest alone (the upgrade takes the current Alpine package).
+
 ## 2026-12-17 — Integration scaffold F-02 and locking protocol
 
 - **Shared write helpers** in `server/src/db/helpers.ts` (`assertProjectWritable`, `nextKey`, `appendPosition`, `reorderChildren`, `deleteChildAndRenumber`) so the four streams lock and number rows the same way.
