@@ -33,9 +33,15 @@ server/src/
 server/drizzle/             Generated SQL migrations (committed)
 
 client/src/
-  main.tsx, app/App.tsx     Entry and root component
-  api/client.ts             Typed fetch helpers validated with shared schemas
+  main.tsx, app/App.tsx     Entry, QueryClient provider and router provider
+  app/routes.tsx            Exact shared route table and page ownership
+  app/AppLayout.tsx         Shared responsive layout, project navigation and meta footer
+  api/http.ts               Typed fetch helpers validated with shared schemas
+  api/queryKeys.ts          Project query keys and invalidation helpers
+  api/useStatusQuery.ts     Five-second visible-tab status polling
   features/<feature>/       One folder per feature (same names as server modules)
+  components/ui/            Shared badges, error/loading/empty states and date formatting
+  test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock
   test/setup.ts             Testing Library setup
 
 .github/workflows/          ci.yml (checks, tests, image build + scan), security.yml (secrets, audit, CodeQL, dependency review)

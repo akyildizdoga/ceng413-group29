@@ -10,6 +10,8 @@ One Node.js 24 process (Express 5) per instance serves:
 
 Feature modules are Express routers mounted under `/api/v1` by `app.ts`; each receives `AppDeps`, including one Drizzle `db` built on the process's pg pool (`db/client.ts`). Write transactions follow the locking protocol in `INVARIANTS.md` (22–25).
 
+The client uses React Router for the shared route table and TanStack Query for API state. `AppLayout` owns the responsive shell, project navigation and `/api/v1/meta` footer. Feature pages are added in their stream folders; A2 provides only the shared shell and cross-stream placeholders. Status screens use `useStatusQuery` (five-second polling while visible), while local mutations call `invalidateProject` for immediate refresh.
+
 Startup: load config from env → create pg pool → listen on `PORT` (default 8080) → apply migrations (advisory lock, retried while the database starts) → mark ready. `/readyz` is 503 until then, and again from the moment `SIGTERM` arrives; shutdown drains requests, closes the pool and exits within `SHUTDOWN_TIMEOUT_MS`.
 
 State: none on container disk. All data lives in PostgreSQL via `DATABASE_URL` (tables: `DATA_MODEL.md`). Live updates (FR-23): the client polls every 5 s (`STATUS_POLL_INTERVAL_MS`) and refetches after its own changes — no extra component, works with any number of replicas. SSE is optional.
