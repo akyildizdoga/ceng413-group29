@@ -1,4 +1,4 @@
-﻿# AI usage log
+# AI usage log
 
 Every AI-assisted contribution is recorded here (newest first). Record what the AI produced, how a team member reviewed it, and at least one mistake the AI made (course requirement). Never paste secrets, tokens or personal data into prompts or this log.
 
