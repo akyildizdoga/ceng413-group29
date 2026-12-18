@@ -142,19 +142,13 @@ function RippleMark() {
 
 function ProjectNavigation({ projectId, sectioned = false }: { projectId: string; sectioned?: boolean }) {
   const links = [
-    { label: 'Overview', to: `/projects/${projectId}`, icon: GridIcon, section: 'planning' },
+    { label: 'Dashboard', to: `/projects/${projectId}`, icon: GridIcon, section: 'planning' },
     { label: 'Epics', to: `/projects/${projectId}/epics`, icon: LayersIcon, section: 'planning' },
     { label: 'Requirements', to: `/projects/${projectId}/requirements`, icon: DocumentIcon, section: 'planning' },
     { label: 'Sprints', to: `/projects/${projectId}/sprints`, icon: CalendarIcon, section: 'planning' },
     { label: 'Test cases', to: `/projects/${projectId}/test-cases`, icon: TestCaseIcon, section: 'quality' },
     { label: 'Settings', to: `/projects/${projectId}/settings`, icon: SettingsIcon, section: 'settings' },
   ];
-  const visualItems = [
-    { label: 'Tasks', icon: DocumentIcon, section: 'planning' },
-    { label: 'Board', icon: GridIcon, section: 'planning' },
-    { label: 'Test runs', icon: DocumentIcon, section: 'quality' },
-  ];
-
   const linkItems = (section: 'planning' | 'quality' | 'settings') =>
     links
       .filter((link) => link.section === section)
@@ -164,7 +158,7 @@ function ProjectNavigation({ projectId, sectioned = false }: { projectId: string
           <NavLink
             key={link.label}
             to={link.to}
-            end={link.label === 'Overview'}
+            end={link.label === 'Dashboard'}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
                 isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -174,22 +168,6 @@ function ProjectNavigation({ projectId, sectioned = false }: { projectId: string
             <Icon className="h-5 w-5" />
             {link.label}
           </NavLink>
-        );
-      });
-
-  const visualLinkItems = (section: 'planning' | 'quality') =>
-    visualItems
-      .filter((item) => item.section === section)
-      .map((item) => {
-        const Icon = item.icon;
-        return (
-          <span
-            key={item.label}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-600"
-          >
-            <Icon className="h-5 w-5" />
-            {item.label}
-          </span>
         );
       });
 
@@ -204,15 +182,9 @@ function ProjectNavigation({ projectId, sectioned = false }: { projectId: string
   return (
     <nav aria-label="Project navigation" className="space-y-1">
       <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Planning</p>
-      <div className="mt-2 space-y-1">
-        {linkItems('planning')}
-        {visualLinkItems('planning')}
-      </div>
+      <div className="mt-2 space-y-1">{linkItems('planning')}</div>
       <p className="mt-7 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Quality</p>
-      <div className="mt-2 space-y-1">
-        {linkItems('quality')}
-        {visualLinkItems('quality')}
-      </div>
+      <div className="mt-2 space-y-1">{linkItems('quality')}</div>
       <div className="mt-7 border-t border-slate-200 pt-4">{linkItems('settings')}</div>
     </nav>
   );

@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { createQueryClient } from '../api/queryClient';
@@ -45,5 +45,36 @@ describe('application routes', () => {
     expect(screen.getAllByText('No data loaded')).toHaveLength(4);
     expect(screen.getByText('Traceability')).toBeInTheDocument();
     expect(screen.getByText('Live status')).toBeInTheDocument();
+  });
+
+  it('shows the six project navigation links on nested project routes', async () => {
+    mockFetchJson({ name: 'Ripple', version: '1.2.3', database: 'up' });
+    const router = createMemoryRouter(appRouteObjects, {
+      initialEntries: ['/projects/p1/requirements/r1'],
+    });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    const navigation = await screen.findByRole('navigation', { name: 'Project navigation' });
+    const links = within(navigation).getAllByRole('link');
+    expect(links).toHaveLength(6);
+    expect(within(navigation).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/projects/p1');
+    expect(within(navigation).getByRole('link', { name: 'Epics' })).toHaveAttribute('href', '/projects/p1/epics');
+    expect(within(navigation).getByRole('link', { name: 'Requirements' })).toHaveAttribute(
+      'href',
+      '/projects/p1/requirements',
+    );
+    expect(within(navigation).getByRole('link', { name: 'Test cases' })).toHaveAttribute(
+      'href',
+      '/projects/p1/test-cases',
+    );
+    expect(within(navigation).getByRole('link', { name: 'Sprints' })).toHaveAttribute('href', '/projects/p1/sprints');
+    expect(within(navigation).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/projects/p1/settings');
+    expect(within(navigation).queryByText('Tasks')).not.toBeInTheDocument();
+    expect(within(navigation).queryByText('Board')).not.toBeInTheDocument();
+    expect(within(navigation).queryByText('Test runs')).not.toBeInTheDocument();
   });
 });
