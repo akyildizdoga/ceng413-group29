@@ -2,6 +2,8 @@
 
 Request/response shapes are the Zod schemas in `shared/src/` (feature contracts in `shared/src/contracts/`). Errors: `{ "error": { "code", "message", "details"? } }`, codes in `shared/src/errors.ts` (`API_ERROR_STATUS`). Any unknown `/api` path or method returns `404` with code `NOT_FOUND`.
 
+Invalid params, query or body → `400 VALIDATION_ERROR` with the Zod issues in `details`. Rules the database enforces map to: unique or foreign-key clash → `409 CONFLICT`, check constraint → `422 RULE_VIOLATION`, malformed value → `400 VALIDATION_ERROR` (`server/src/http/errors.ts`).
+
 ## Implemented
 
 | Method | Path           | Purpose                                                  | Contract              |

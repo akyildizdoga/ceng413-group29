@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import {
   deriveRequirementStatus,
   deriveRunOutcome,
@@ -11,9 +10,9 @@ import {
 } from '@ripple/shared';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestDatabase, type TestDatabase } from '../test/db.js';
 import { silentLogger, testDatabaseUrl } from '../test/helpers.js';
 import { DEFAULT_MIGRATIONS_FOLDER, runMigrations } from './migrate.js';
-import { createPool } from './pool.js';
 
 // Applies the real migrations (server/drizzle) to a throw-away database and checks the rules the
 // database itself enforces (docs/DATA_MODEL.md). Runs only when TEST_DATABASE_URL is set; the
@@ -40,8 +39,7 @@ const UNIQUE_VIOLATION = '23505';
 const CHECK_VIOLATION = '23514';
 
 describe.skipIf(!testDatabaseUrl)('data model (migrations on a fresh database)', () => {
-  const dbName = `ripple_it_${randomBytes(4).toString('hex')}`;
-  let admin: pg.Pool;
+  let testDb: TestDatabase;
   let pool: pg.Pool;
 
   const q = async <T extends pg.QueryResultRow = Record<string, unknown>>(text: string, params: unknown[] = []) =>
@@ -89,18 +87,12 @@ describe.skipIf(!testDatabaseUrl)('data model (migrations on a fresh database)',
     );
 
   beforeAll(async () => {
-    admin = createPool(testDatabaseUrl!, 1, silentLogger);
-    await admin.query(`CREATE DATABASE "${dbName}"`);
-    const url = new URL(testDatabaseUrl!);
-    url.pathname = `/${dbName}`;
-    pool = createPool(url.toString(), 4, silentLogger);
-    await runMigrations(pool, silentLogger, { migrationsFolder: DEFAULT_MIGRATIONS_FOLDER });
+    testDb = await createTestDatabase();
+    pool = testDb.pool;
   });
 
   afterAll(async () => {
-    await pool?.end();
-    await admin?.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
-    await admin?.end();
+    await testDb?.close();
   });
 
   describe('migrations', () => {

@@ -47,7 +47,7 @@ export const testSteps = pgTable(
     testCaseId: uuid('test_case_id')
       .notNull()
       .references(() => testCases.id, { onDelete: 'cascade' }),
-    /** 0-based order, unique per test case (FR-12). */
+    /** Order 1..n, unique per test case (FR-12). Change it only with the helpers in db/helpers.ts. */
     position: integer('position').notNull(),
     action: text('action').notNull(),
     expectedResult: text('expected_result').notNull(),

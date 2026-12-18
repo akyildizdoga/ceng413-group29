@@ -8,6 +8,8 @@ One Node.js 24 process (Express 5) per instance serves:
 - `/api/v1/*` — JSON API (Zod-validated, uniform error body `{ error: { code, message, details? } }`); any other `/api` path → JSON 404
 - everything else — the Vite-built React app from `client/dist`, with SPA fallback to `index.html`
 
+Feature modules are Express routers mounted under `/api/v1` by `app.ts`; each receives `AppDeps`, including one Drizzle `db` built on the process's pg pool (`db/client.ts`). Write transactions follow the locking protocol in `INVARIANTS.md` (22–25).
+
 Startup: load config from env → create pg pool → listen on `PORT` (default 8080) → apply migrations (advisory lock, retried while the database starts) → mark ready. `/readyz` is 503 until then, and again from the moment `SIGTERM` arrives; shutdown drains requests, closes the pool and exits within `SHUTDOWN_TIMEOUT_MS`.
 
 State: none on container disk. All data lives in PostgreSQL via `DATABASE_URL` (tables: `DATA_MODEL.md`). Live updates (FR-23): the client polls every 5 s (`STATUS_POLL_INTERVAL_MS`) and refetches after its own changes — no extra component, works with any number of replicas. SSE is optional.

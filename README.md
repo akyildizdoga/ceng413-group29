@@ -21,7 +21,7 @@ within a single platform.
 
 ## Project Status
 
-In development — **Phase 0 (foundation)**: application skeleton, landing page, health checks, database connectivity, migrations, Docker image and CI. Feature work (FR-01 – FR-24) starts in Phase 1.
+In development. Done: foundation (health checks, migrations, Docker image, CI), data model and shared contracts. In progress: the integration scaffold and feature work (FR-01 – FR-24), see [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Tech stack
 
@@ -43,12 +43,24 @@ More detail: [docs/WHERE.md](docs/WHERE.md) and [docs/ARCHITECTURE.md](docs/ARCH
 Requirements: Node.js 24 (see `.nvmrc`), npm, and Docker Desktop for the local database.
 
 ```bash
-npm ci                    # install exactly what package-lock.json pins
-cp .env.example .env      # local settings (never commit .env)
-docker compose up -d      # local PostgreSQL on 127.0.0.1:5432
-npm run dev:server        # API on http://localhost:8080
-npm run dev:client        # UI on http://localhost:5173 (proxies /api to 8080)
+npm ci                              # install exactly what package-lock.json pins
+cp -n .env.example .env             # local settings (macOS / Linux); -n never overwrites an existing .env
+docker compose -p ripple up -d --wait   # local PostgreSQL on 127.0.0.1:5432
+npm run dev:server                  # API on http://localhost:8080
+npm run dev:client                  # UI on http://localhost:5173 (proxies /api to 8080)
 ```
+
+On Windows PowerShell, create `.env` with (it never overwrites an existing one; never commit `.env`):
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Always pass `-p ripple` to `docker compose`. Without it the project name comes from the folder name, so a clone in another folder starts a second, empty Postgres on the same port.
+
+Integration tests need `TEST_DATABASE_URL` (see `.env.example`); they create and drop their own databases on that server. If the `ripple_test` database is missing (it is created only with a new volume): `docker compose -p ripple exec postgres psql -U postgres -c "CREATE DATABASE ripple_test"`.
+
+**`npm ci` fails with "lock file's esbuild@0.25.12 does not satisfy esbuild@0.28.2"?** Your npm is too old, not the lock file. Seen with Node 24.6.0 (npm 11.5.1); npm 11.21.3, which CI uses through the latest Node 24, installs the same lock file cleanly. Fix: update to the latest Node 24. Workaround without updating: `npx -y npm@11 ci`. Do not run `npm install` to "repair" the lock file.
 
 ## Scripts
 

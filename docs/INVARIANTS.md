@@ -34,3 +34,10 @@ Hard rules. Breaking one needs a team decision recorded in `DECISIONS.md`.
 19. A run copies the test's requirement links (`test_run_requirements`) and step text (`step_results`) when it starts; history reads those copies. A test whose current steps differ from its latest run's copy is Not Run.
 20. A failed step needs an actual result (Zod and a database check).
 21. One schema change per pull request; generated migrations are never edited by hand.
+
+## Transactions and locking (approved 2026-12-17, helpers in `server/src/db/helpers.ts`)
+
+22. Every write of project data runs in one transaction that starts with `assertProjectWritable(tx, projectId)`. It locks the project row `FOR NO KEY UPDATE` (writes within one project take turns) and refuses archived projects (E17).
+23. Lock order inside a write transaction, never reversed: **project → list parent → test case → sprint**. Only `FOR NO KEY UPDATE` or weaker on these rows, never `FOR UPDATE`, except as the first lock of a transaction that changes the project row itself (project edit, archive, unarchive).
+24. Positions are 1..n per parent and change only through `appendPosition`, `reorderChildren` and `deleteChildAndRenumber`. They lock the parent row `FOR NO KEY UPDATE` before reading or writing positions.
+25. Never take `FOR SHARE` on a row the same transaction may update later (e.g. the project row, whose key counters `nextKey` updates): two such transactions deadlock.
