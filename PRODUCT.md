@@ -48,6 +48,7 @@ Approved by the team on 2026-12-15. These are **our** interpretations, not instr
 - A requirement is in at most one sprint that is not Completed.
 - Records with execution history are archived, never deleted.
 - One Active sprint per project; Planned → Active → Completed.
+- Sprints (approved 2026-12-18): a Completed sprint is read-only; an Active sprint's name, goal and dates can still be edited; requirements can be removed from an Active sprint; archived requirements cannot be added to a sprint.
 - A failed step requires an actual-result description.
 - Statuses refresh by polling every few seconds and immediately after the user's own changes.
 

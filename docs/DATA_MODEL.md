@@ -139,17 +139,20 @@ Project interpretations, not instructor requirements. ✅ = kept as written, ⚠
 
 ## Design decisions Q2–Q13 [P]
 
-| #   | Decision                                                                                                 |
-| --- | -------------------------------------------------------------------------------------------------------- |
-| Q2  | `executed_by` / `recorded_by` are free text until login exists                                           |
-| Q3  | Every archivable item can be unarchived                                                                  |
-| Q4  | Only Planned sprints can be deleted                                                                      |
-| Q5  | One status per requirement, from the latest runs; runs are tagged with the sprint they ran in            |
-| Q6  | Superseded: historical traceability is required, kept through `test_run_requirements` and step snapshots |
-| Q7  | A run's sprint is optional and, when given, must be the Active sprint                                    |
-| Q8  | A project's key cannot be changed                                                                        |
-| Q9  | Step outcomes are Pass / Fail only                                                                       |
-| Q10 | A test with a run in progress counts as "not run yet" → requirement Waiting                              |
-| Q11 | A requirement without tests is No Tests                                                                  |
-| Q12 | Key formats `RIP-EP-001`, `RIP-REQ-001`, `RIP-TC-001`                                                    |
-| Q13 | Length limits: names 120, titles 200, long text 10 000                                                   |
+| #   | Decision                                                                                                                                                        |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q2  | `executed_by` / `recorded_by` are free text until login exists                                                                                                  |
+| Q3  | Every archivable item can be unarchived                                                                                                                         |
+| Q4  | Only Planned sprints can be deleted                                                                                                                             |
+| Q5  | One status per requirement, from the latest runs; runs are tagged with the sprint they ran in                                                                   |
+| Q6  | Superseded: historical traceability is required, kept through `test_run_requirements` and step snapshots                                                        |
+| Q7  | A run's sprint is optional and, when given, must be the Active sprint                                                                                           |
+| Q8  | A project's key cannot be changed                                                                                                                               |
+| Q9  | Step outcomes are Pass / Fail only                                                                                                                              |
+| Q10 | A test with a run in progress counts as "not run yet" → requirement Waiting                                                                                     |
+| Q11 | A requirement without tests is No Tests                                                                                                                         |
+| Q12 | Key formats `RIP-EP-001`, `RIP-REQ-001`, `RIP-TC-001`                                                                                                           |
+| Q13 | Length limits: names 120, titles 200, long text 10 000                                                                                                          |
+| Q14 | Archived requirements cannot be added to a sprint (422); archiving one already in a sprint keeps the membership, the board hides it (E10) — approved 2026-12-18 |
+| Q15 | An Active sprint's name, goal and dates can be edited; only Completed sprints are read-only — approved 2026-12-18                                               |
+| Q16 | Requirements can be removed from Planned and Active sprints; only the membership row is deleted, runs keep their sprint tag — approved 2026-12-18               |
