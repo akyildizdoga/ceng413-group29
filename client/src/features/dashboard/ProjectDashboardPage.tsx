@@ -15,7 +15,7 @@ export function ProjectDashboardPage() {
   ];
 
   return (
-    <main className="min-w-0 flex-1 bg-slate-50">
+    <main className="min-w-0 flex-1 bg-slate-50 dark:bg-slate-950">
       <div className="mx-auto max-w-[920px] px-5 py-8">
         <PageHeader title="Ripple Platform overview" subtitle="A quick view of project planning and quality." />
 
@@ -23,9 +23,9 @@ export function ProjectDashboardPage() {
           {cards.map((card) => (
             <Card key={card.label} className="p-5 hover:border-blue-300">
               <Link to={card.to} className="block text-left">
-                <p className="text-sm text-slate-500">{card.label}</p>
-                <p className="mt-2 text-3xl font-bold text-slate-900">—</p>
-                <p className="mt-2 text-xs text-slate-400">No data loaded</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">{card.label}</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-slate-100">—</p>
+                <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">No data loaded</p>
               </Link>
             </Card>
           ))}
@@ -33,11 +33,13 @@ export function ProjectDashboardPage() {
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           <Card>
-            <div className="border-b border-slate-200 px-5 py-4">
-              <h2 className="font-semibold text-slate-900">Traceability</h2>
+            <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+              <h2 className="font-semibold text-slate-900 dark:text-slate-100">Traceability</h2>
             </div>
             <div className="p-5">
-              <p className="text-sm leading-6 text-slate-600">Epic → requirement → test case → step → result.</p>
+              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                Epic → requirement → test case → step → result.
+              </p>
               <Button
                 variant="ghost"
                 size="sm"
@@ -50,11 +52,11 @@ export function ProjectDashboardPage() {
           </Card>
 
           <Card>
-            <div className="border-b border-slate-200 px-5 py-4">
-              <h2 className="font-semibold text-slate-900">Live status</h2>
+            <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+              <h2 className="font-semibold text-slate-900 dark:text-slate-100">Live status</h2>
             </div>
             <div className="p-5">
-              <p className="text-sm leading-6 text-slate-600">
+              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
                 Requirement status is derived from linked test results.
               </p>
               <Button

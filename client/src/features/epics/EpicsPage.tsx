@@ -118,25 +118,28 @@ export function EpicsPage() {
       }
     >
       {showCreate && (
-        <form onSubmit={submitCreate} className="mb-5 rounded-xl border border-slate-200 bg-white p-5">
+        <form
+          onSubmit={submitCreate}
+          className="mb-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"
+        >
           <div className="grid gap-4 md:grid-cols-2">
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Title
               <input
                 value={createForm.title}
                 onChange={(event) => setCreateForm((current) => ({ ...current, title: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 required
               />
             </label>
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Priority
               <select
                 value={createForm.priority}
                 onChange={(event) =>
                   setCreateForm((current) => ({ ...current, priority: event.target.value as Priority }))
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
                 <option value="critical">Critical</option>
                 <option value="high">High</option>
@@ -144,12 +147,12 @@ export function EpicsPage() {
                 <option value="low">Low</option>
               </select>
             </label>
-            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
+            <label className="text-sm font-semibold text-slate-700 md:col-span-2 dark:text-slate-200">
               Description
               <textarea
                 value={createForm.description}
                 onChange={(event) => setCreateForm((current) => ({ ...current, description: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 rows={3}
               />
             </label>
@@ -162,13 +165,13 @@ export function EpicsPage() {
         </form>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <label className="text-sm font-semibold text-slate-700">
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+        <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
           Priority
           <select
             value={priorityFilter}
             onChange={(event) => setPriorityFilter(event.target.value as 'all' | Priority)}
-            className="ml-2 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           >
             <option value="all">All priorities</option>
             <option value="critical">Critical</option>
@@ -177,7 +180,7 @@ export function EpicsPage() {
             <option value="low">Low</option>
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
           <input
             type="checkbox"
             checked={includeArchived}
@@ -198,9 +201,11 @@ export function EpicsPage() {
           <Card key={epic.id} className="p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500">{epic.key}</p>
-                <h2 className="mt-1 font-semibold text-slate-900">{epic.title}</h2>
-                <p className="mt-1 text-sm text-slate-500">{epic.description || 'No description.'}</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{epic.key}</p>
+                <h2 className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{epic.title}</h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {epic.description || 'No description.'}
+                </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <PriorityBadge priority={epic.priority} />
                   {epic.archivedAt && (
@@ -208,7 +213,9 @@ export function EpicsPage() {
                       Archived
                     </span>
                   )}
-                  <span className="text-xs text-slate-400">Updated {formatDateTime(epic.updatedAt)}</span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500">
+                    Updated {formatDateTime(epic.updatedAt)}
+                  </span>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -235,26 +242,29 @@ export function EpicsPage() {
       </div>
 
       {editing && (
-        <form onSubmit={submitEdit} className="mt-5 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="font-semibold text-slate-900">Edit {editing.key}</h2>
+        <form
+          onSubmit={submitEdit}
+          className="mt-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"
+        >
+          <h2 className="font-semibold text-slate-900 dark:text-slate-100">Edit {editing.key}</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Title
               <input
                 value={editForm.title}
                 onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 required
               />
             </label>
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Priority
               <select
                 value={editForm.priority}
                 onChange={(event) =>
                   setEditForm((current) => ({ ...current, priority: event.target.value as Priority }))
                 }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
                 <option value="critical">Critical</option>
                 <option value="high">High</option>
@@ -262,12 +272,12 @@ export function EpicsPage() {
                 <option value="low">Low</option>
               </select>
             </label>
-            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
+            <label className="text-sm font-semibold text-slate-700 md:col-span-2 dark:text-slate-200">
               Description
               <textarea
                 value={editForm.description}
                 onChange={(event) => setEditForm((current) => ({ ...current, description: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 rows={3}
               />
             </label>

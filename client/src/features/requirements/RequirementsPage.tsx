@@ -70,14 +70,17 @@ export function RequirementsPage() {
       }
     >
       {showCreate && (
-        <form onSubmit={submit} className="mb-5 rounded-xl border border-slate-200 bg-white p-5">
+        <form
+          onSubmit={submit}
+          className="mb-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"
+        >
           <div className="grid gap-4 md:grid-cols-2">
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Epic
               <select
                 value={form.epicId}
                 onChange={(event) => setForm((current) => ({ ...current, epicId: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 required
               >
                 <option value="">Select an epic</option>
@@ -88,12 +91,12 @@ export function RequirementsPage() {
                 ))}
               </select>
             </label>
-            <label className="text-sm font-semibold text-slate-700">
+            <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
               Priority
               <select
                 value={form.priority}
                 onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value as Priority }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
                 {PRIORITIES.map((priority) => (
                   <option key={priority} value={priority}>
@@ -102,21 +105,21 @@ export function RequirementsPage() {
                 ))}
               </select>
             </label>
-            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
+            <label className="text-sm font-semibold text-slate-700 md:col-span-2 dark:text-slate-200">
               Title
               <input
                 value={form.title}
                 onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 required
               />
             </label>
-            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
+            <label className="text-sm font-semibold text-slate-700 md:col-span-2 dark:text-slate-200">
               Description
               <textarea
                 value={form.description}
                 onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 rows={3}
               />
             </label>
@@ -129,7 +132,7 @@ export function RequirementsPage() {
         </form>
       )}
 
-      <div className="mb-5 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-[1fr_180px_auto]">
+      <div className="mb-5 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-[1fr_180px_auto] dark:border-slate-700 dark:bg-slate-900">
         <input
           aria-label="Search requirements"
           placeholder="Search key, title or description"
@@ -140,7 +143,7 @@ export function RequirementsPage() {
               q: event.target.value || undefined,
             }))
           }
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         />
         <select
           aria-label="Filter status"
@@ -151,7 +154,7 @@ export function RequirementsPage() {
               status: event.target.value ? (event.target.value as RequirementStatus) : undefined,
             }))
           }
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All statuses</option>
           {REQUIREMENT_STATUSES.map((status) => (
@@ -160,7 +163,7 @@ export function RequirementsPage() {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
+        <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
           <input
             type="checkbox"
             checked={filters.includeArchived}
@@ -180,7 +183,7 @@ export function RequirementsPage() {
               epicId: event.target.value || undefined,
             }))
           }
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All epics</option>
           {epics.map((epic) => (
@@ -198,7 +201,7 @@ export function RequirementsPage() {
               priority: event.target.value ? (event.target.value as Priority) : undefined,
             }))
           }
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All priorities</option>
           {PRIORITIES.map((priority) => (
@@ -216,7 +219,7 @@ export function RequirementsPage() {
               sprintId: event.target.value || undefined,
             }))
           }
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         >
           <option value="">All sprints</option>
           {sprints.map((sprint) => (
@@ -241,12 +244,14 @@ export function RequirementsPage() {
               <Link to={`/projects/${project}/requirements/${requirement.id}`} className="block">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs font-medium text-slate-500">{requirement.key}</p>
-                    <h2 className="mt-1 font-semibold text-slate-900">{requirement.title}</h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{requirement.key}</p>
+                    <h2 className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{requirement.title}</h2>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                       {epics.find((epic) => epic.id === requirement.epicId)?.title ?? 'Epic'}
                     </p>
-                    <p className="mt-2 text-xs text-slate-400">Updated {formatDateTime(requirement.updatedAt)}</p>
+                    <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                      Updated {formatDateTime(requirement.updatedAt)}
+                    </p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     {requirement.archivedAt && <span>Archived</span>}
