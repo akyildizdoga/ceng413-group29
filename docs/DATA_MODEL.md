@@ -137,7 +137,7 @@ Project interpretations, not instructor requirements. ✅ = kept as written, ⚠
 | E19 | No Blocked / Skipped step results                                                                           | `step_outcome` enum                            | ✅                                                                                    |
 | E20 | Store UTC, show local time                                                                                  | `timestamptz` + client                         | ✅                                                                                    |
 
-## Design decisions Q2–Q13 [P]
+## Design decisions Q2–Q20 [P]
 
 | #   | Decision                                                                                                                                                        |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |

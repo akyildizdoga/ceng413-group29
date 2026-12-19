@@ -49,10 +49,11 @@ Approved by the team on 2026-12-15. These are **our** interpretations, not instr
 - Records with execution history are archived, never deleted.
 - One Active sprint per project; Planned → Active → Completed.
 - Sprints (approved 2026-12-18): a Completed sprint is read-only; an Active sprint's name, goal and dates can still be edited; requirements can be removed from an Active sprint; archived requirements cannot be added to a sprint.
+- Test runs (approved 2026-12-17): a run cannot start on an archived test case (unarchive it first); a step can be recorded again while its run is in progress (the new result replaces the old); a finished run cannot be changed; a run can be completed only when every step is recorded and can be aborted at any time while in progress; recording a step, completing and aborting a run are refused in an archived project.
 - A failed step requires an actual-result description.
 - Statuses refresh by polling every few seconds and immediately after the user's own changes.
 
-Full list (E1–E20 with conflicts flagged, decisions Q2–Q13, simplifications and their limitations): `docs/DATA_MODEL.md`.
+Full list (E1–E20 with conflicts flagged, decisions Q2–Q20, simplifications and their limitations): `docs/DATA_MODEL.md`.
 
 ## Optional features [I] — only after the mandatory scope works
 
