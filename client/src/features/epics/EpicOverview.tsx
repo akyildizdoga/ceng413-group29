@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { PRIORITIES, TITLE_MAX, type Epic, type RequirementWithStatus } from '@ripple/shared';
+import { PRIORITIES, type Epic, type RequirementWithStatus } from '@ripple/shared';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { CountedField } from '../../components/ui/CountedField';
@@ -20,7 +20,7 @@ export function EpicFilters({ value, change }: { value: Filters; change: (next: 
         <CountedField
           label="Search epics"
           placeholder="ID, title or description"
-          maxLength={TITLE_MAX}
+          maxLength={30}
           value={value.search}
           onChange={(e) => change({ ...value, search: e.target.value })}
         />

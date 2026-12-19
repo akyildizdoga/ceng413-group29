@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useQueries } from '@tanstack/react-query';
-import { TITLE_MAX } from '@ripple/shared';
 import { useProjects, useProject } from '../features/projects/queries';
 import { epicsQuery } from '../features/epics/queries';
 import { requirementsQuery } from '../features/requirements/queries';
@@ -41,7 +40,7 @@ function WorkspaceSearch({ close }: { close: () => void }) {
         type="search"
         aria-label="Search workspace"
         className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm"
-        maxLength={TITLE_MAX}
+        maxLength={30}
         placeholder="Project, epic or requirement name or key"
         value={term}
         onChange={(e) => setTerm(e.target.value)}

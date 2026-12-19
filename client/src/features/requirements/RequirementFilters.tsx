@@ -3,7 +3,6 @@ import {
   PRIORITIES,
   REQUIREMENT_STATUSES,
   REQUIREMENT_STATUS_LABELS,
-  TITLE_MAX,
   type Epic,
   type RequirementFilter,
   type RequirementWithStatus,
@@ -110,7 +109,7 @@ export function RequirementFilters({ filters, change, epics, sprints }: Props) {
           <div className="grid min-w-0 gap-2 sm:col-span-2 md:col-span-3 xl:col-span-1">
             <span>Search</span>
             <CountedField
-              maxLength={TITLE_MAX}
+              maxLength={30}
               label="Search requirements"
               placeholder="ID, title or description"
               value={filters.q ?? ''}
