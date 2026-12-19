@@ -13,6 +13,13 @@ Short entries; supersede instead of stacking.
 - Copy responses include `requirementIds` containing the links actually copied, so skipped archived requirements are visible. Execution history is never copied.
 - Archived test cases cannot be copied (`422 RULE_VIOLATION`). Copies receive a new key, start unarchived, use `"<original title> (copy)"`, and truncate the title as necessary to the existing title limit.
 
+## 2026-12-18 — Shared frontend shell (F-02b)
+
+- **Routing:** React Router owns the exact route table in `client/src/app/routes.tsx`; stream folders own their page components.
+- **Data:** TanStack Query is the only application query cache. Project queries start with `projectKey(projectId)`, and `invalidateProject` refreshes the project plus project-list queries.
+- **Status refresh:** `useStatusQuery` polls every `STATUS_POLL_INTERVAL_MS` only while the tab is visible; local mutations invalidate immediately.
+- **No mock business state:** A2 keeps only placeholders and shared components. The old `feat/stream-b-ripple-ui` branch remains a design reference; localStorage/hash-routing mock data is not carried into main.
+
 ## 2026-12-18 — busybox CVE-2026-124747 in the base image
 
 - Trivy (CI, and VibeHub for the running image) found CVE-2026-124747 (HIGH) in `busybox`, `busybox-binsh` and `ssl_client` 1.38.0-r9 of the pinned `node:24.24.0-alpine3.25` base; fixed in 1.38.0-r12. The newest digest of that tag (Alpine 3.25.1, also `node:24-alpine`) still ships r9, so the runtime stage runs `apk upgrade --no-cache busybox busybox-binsh ssl_client` (r13 today) before switching to the non-root user. The digest pin is kept; the finding is fixed, not ignored. Rescan: 0 HIGH/CRITICAL, 0 secrets. Remove the line when a base digest ships busybox ≥ 1.38.0-r12. Side effect: the runtime image is no longer byte-for-byte reproducible from the digest alone (the upgrade takes the current Alpine package).
