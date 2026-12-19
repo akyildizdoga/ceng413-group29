@@ -45,7 +45,7 @@ function ProjectRequirements({
   const rows = filterLinks(requirements.data, linked);
   if (!rows.length)
     return (
-      <p className="px-5 pb-4 text-sm text-slate-500">
+      <p className="px-5 pb-4 text-sm text-slate-500 dark:text-slate-400">
         {Object.values(filters).some(Boolean) ? 'No requirements match.' : 'No active requirements.'}
       </p>
     );
@@ -113,7 +113,7 @@ function SectionProjects({ section }: { section: Section }) {
       {projects.isError && <ErrorMessage error={projects.error} />}
       {projects.isSuccess && !active.length && (
         <Card className="p-5">
-          <p className="text-sm text-slate-600">Create or restore a project in All projects to get started.</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300">Create or restore a project in All projects to get started.</p>
           <Link className="mt-3 inline-block font-semibold text-blue-700" to="/?section=projects">
             Go to All projects →
           </Link>
@@ -122,17 +122,17 @@ function SectionProjects({ section }: { section: Section }) {
       {library && active.length > 0 && <RequirementFilters filters={filters} change={setFilters} epics={epics} />}
       {epicQueries.map((q, i) => q.isError && <ErrorMessage key={active[i]!.id} error={q.error} />)}
       {active.length > 0 && (
-        <Card className="divide-y divide-slate-100">
+        <Card className="divide-y divide-slate-100 dark:divide-slate-800">
           {visible.map((project) => (
             <div key={project.id}>
               <Link
                 aria-label={project.name}
                 to={destination(project.id, choosing)}
-                className="flex items-center justify-between gap-4 rounded-lg p-5 hover:bg-blue-50"
+                className="flex items-center justify-between gap-4 rounded-lg p-5 hover:bg-blue-50 dark:hover:bg-slate-800"
               >
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold tracking-wide text-slate-500">{project.key}</span>
-                  <span className="block break-words font-semibold">{project.name}</span>
+                  <span className="block text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">{project.key}</span>
+                  <span className="block break-words font-semibold text-slate-900 dark:text-slate-100">{project.name}</span>
                 </span>
                 <span className="shrink-0 text-sm font-medium text-blue-700" aria-hidden="true">
                   {choosing ? `Create ${item} →` : '→'}
@@ -206,7 +206,7 @@ function AllProjects() {
         </div>
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               <Link className="hover:text-blue-700" to={projectPath(project.id)}>
                 {project.name}
               </Link>
@@ -215,15 +215,15 @@ function AllProjects() {
               <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Archived</span>
             )}
           </div>
-          <p className="mt-1 text-sm text-slate-500">{project.key}</p>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{project.key}</p>
         </div>
       </div>
       {!compact && (
-        <p className="mt-4 line-clamp-2 min-h-10 text-sm text-slate-600">{project.description || 'No description.'}</p>
+        <p className="mt-4 line-clamp-2 min-h-10 text-sm text-slate-600 dark:text-slate-300">{project.description || 'No description.'}</p>
       )}
       <div>
         <ProjectMetrics id={project.id} />
-        <p className="mt-2 text-xs text-slate-400">Updated {formatDateTime(project.updatedAt)}</p>
+        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">Updated {formatDateTime(project.updatedAt)}</p>
       </div>
       <div className={`flex flex-wrap items-center gap-3 ${compact ? 'mt-4 lg:mt-0' : 'mt-5'}`}>
         <Link
@@ -238,7 +238,7 @@ function AllProjects() {
           to={projectPath(project.id, 'settings')}
           title="Project settings"
           aria-label={`Project settings for ${project.name}`}
-          className={`absolute right-4 top-5 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-blue-700 ${compact ? 'lg:static' : ''}`}
+          className={`absolute right-4 top-5 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-blue-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-blue-300 ${compact ? 'lg:static' : ''}`}
         >
           <SettingsIcon />
         </Link>
@@ -309,17 +309,17 @@ function AllProjects() {
           type="search"
           aria-label="Search projects"
           placeholder="Search by name or key"
-          className="min-w-0 flex-1 basis-52 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm"
+          className="min-w-0 flex-1 basis-52 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <div className="flex rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Project status">
+        <div className="flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900" role="group" aria-label="Project status">
           {(['Active', 'Archived', 'All'] as const).map((label) => (
             <button
               key={label}
               aria-pressed={scope === label}
               onClick={() => setScope(label)}
-              className="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-500 aria-pressed:bg-blue-50 aria-pressed:text-blue-700"
+              className="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-500 aria-pressed:bg-blue-50 aria-pressed:text-blue-700 dark:text-slate-400 dark:aria-pressed:bg-blue-950 dark:aria-pressed:text-blue-300"
             >
               {label}
             </button>

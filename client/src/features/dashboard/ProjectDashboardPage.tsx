@@ -47,7 +47,7 @@ export function ProjectDashboardPage() {
   ];
 
   return (
-    <main className="min-w-0 flex-1 bg-slate-50">
+    <main className="min-w-0 flex-1 bg-slate-50 dark:bg-slate-950">
       <div className="mx-auto max-w-6xl px-5 py-8 lg:px-8">
         <PageHeader
           title="Ripple Platform overview"
@@ -74,14 +74,14 @@ export function ProjectDashboardPage() {
           {cards.map((card) => (
             <Card key={card.label} className="group p-4 hover:border-blue-300 sm:p-5">
               <Link to={card.to} className="block text-left">
-                <p className="flex items-center justify-between text-sm font-medium text-slate-600">
+                <p className="flex items-center justify-between text-sm font-medium text-slate-600 dark:text-slate-400">
                   {card.label}
-                  <span className="text-slate-400 group-hover:text-blue-700" aria-hidden="true">
+                  <span className="text-slate-400 group-hover:text-blue-700 dark:group-hover:text-blue-300" aria-hidden="true">
                     ↗
                   </span>
                 </p>
-                <p className="mt-2 text-3xl font-bold text-slate-900">{card.count ?? '—'}</p>
-                <p className="mt-2 text-xs text-slate-400">{card.count === undefined ? 'No data loaded' : card.note}</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-slate-100">{card.count ?? '—'}</p>
+                <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">{card.count === undefined ? 'No data loaded' : card.note}</p>
               </Link>
             </Card>
           ))}
@@ -90,23 +90,23 @@ export function ProjectDashboardPage() {
         <div className="grid gap-x-5 lg:grid-cols-[1.2fr_1fr]">
           <RequirementStatusCard key={projectId ?? 'workspace'} projectId={projectId} summary={summary} />
           <Card className="mt-5 min-w-0 p-5">
-            <h2 className="font-semibold">Recently updated</h2>
-            <p className="mt-1 text-xs text-slate-500">Latest requirement changes</p>
-            <div className="mt-4 divide-y divide-slate-100">
+            <h2 className="font-semibold text-slate-900 dark:text-slate-100">Recently updated</h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Latest requirement changes</p>
+            <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
               {recent?.map((row) => (
                 <Link
                   key={row.id}
-                  className="flex items-center justify-between gap-3 py-3 text-sm hover:text-blue-700"
+                  className="flex items-center justify-between gap-3 py-3 text-sm hover:text-blue-700 dark:text-slate-200 dark:hover:text-blue-300"
                   to={projectPath(row.projectId, 'requirements') + '/' + row.id}
                 >
                   <span className="min-w-0 truncate">
                     <span className="mr-2 text-xs font-medium text-blue-700">{row.key}</span>
                     {row.title}
                   </span>
-                  <time className="shrink-0 text-xs text-slate-500">{formatDateTime(row.updatedAt)}</time>
+                  <time className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{formatDateTime(row.updatedAt)}</time>
                 </Link>
               ))}
-              <p className="py-5 text-sm text-slate-500">
+              <p className="py-5 text-sm text-slate-500 dark:text-slate-400">
                 {summary.failed
                   ? 'Requirements unavailable'
                   : !recent
@@ -121,11 +121,11 @@ export function ProjectDashboardPage() {
 
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           <Card>
-            <div className="border-b border-slate-200 px-5 py-4">
-              <h2 className="font-semibold text-slate-900">Traceability</h2>
+            <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+              <h2 className="font-semibold text-slate-900 dark:text-slate-100">Traceability</h2>
             </div>
             <div className="p-5">
-              <p className="text-sm leading-6 text-slate-600">Epic → requirement → test case → step → result.</p>
+              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">Epic → requirement → test case → step → result.</p>
               <Button variant="ghost" size="sm" className="mt-4" onClick={() => navigate(destination('requirements'))}>
                 {projectId ? 'Open requirement' : 'Browse requirements'}
               </Button>
@@ -133,18 +133,18 @@ export function ProjectDashboardPage() {
           </Card>
 
           <Card>
-            <div className="border-b border-slate-200 px-5 py-4">
-              <h2 className="font-semibold text-slate-900">Live status</h2>
+            <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+              <h2 className="font-semibold text-slate-900 dark:text-slate-100">Live status</h2>
             </div>
             <div className="p-5">
-              <p className="text-sm leading-6 text-slate-600">
+              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
                 Requirement status is derived from linked test results.
               </p>
               {active?.map((sprint) => (
                 <Link
                   key={sprint.id}
                   to={projectPath(sprint.projectId, 'sprints') + '/' + sprint.id}
-                  className="mt-3 block rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-700"
+                  className="mt-3 block rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                 >
                   Active · {sprint.name} · {sprint.endDate}
                 </Link>

@@ -58,11 +58,11 @@ export function EpicsPage() {
     (row) => !selectedEpic || row.epic.id === selectedEpic,
   );
   const context = project.data && (
-    <div className="mb-4 rounded-xl bg-slate-50 p-3 text-sm">
+    <div className="mb-4 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
       <p className="font-semibold">
         {project.data.key} · {project.data.name}
       </p>
-      <p className="mt-1 text-xs text-slate-500">
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
         Verification starts open and completes when all active requirements are verified.
       </p>
     </div>
@@ -134,20 +134,20 @@ export function EpicsPage() {
           <form onSubmit={submitCreate}>
             <h2 className="mb-5 text-lg font-semibold">Add New Epic</h2>
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="min-w-0 text-sm font-semibold text-slate-700">
+              <div className="min-w-0 text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Project <span aria-hidden="true">*</span>
                 <div className="mt-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-normal dark:border-slate-700 dark:bg-slate-950">
                   {project.data ? `${project.data.key} — ${project.data.name}` : 'Loading project…'}
                 </div>
               </div>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Priority
                 <select
                   value={createForm.priority}
                   onChange={(event) =>
                     setCreateForm((current) => ({ ...current, priority: event.target.value as Priority }))
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 >
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
@@ -157,7 +157,7 @@ export function EpicsPage() {
               </label>
               <CountedField
                 label="Title"
-                className="text-sm font-semibold text-slate-700 md:col-span-2"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-200 md:col-span-2"
                 maxLength={TITLE_MAX}
                 value={createForm.title}
                 onChange={(event) => setCreateForm((current) => ({ ...current, title: event.target.value }))}
@@ -165,7 +165,7 @@ export function EpicsPage() {
               />
               <CountedField
                 label="Description"
-                className="text-sm font-semibold text-slate-700 md:col-span-2"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-200 md:col-span-2"
                 maxLength={TEXT_MAX}
                 value={createForm.description}
                 onChange={(event) => setCreateForm((current) => ({ ...current, description: event.target.value }))}
@@ -183,7 +183,7 @@ export function EpicsPage() {
       )}
 
       <EpicFilters value={filters} change={setFilters} />
-      {requirements.isError && <p className="mb-4 text-sm text-amber-700">Requirement progress is unavailable.</p>}
+          {requirements.isError && <p className="mb-4 text-sm text-amber-700 dark:text-amber-300">Requirement progress is unavailable.</p>}
       {(epicsQuery.isLoading || (filters.progress && requirements.isPending)) && (
         <LoadingState label="Loading epics…" />
       )}
@@ -253,13 +253,13 @@ export function EpicsPage() {
                     >
                       <td className="px-4 py-4">
                         <div className="font-medium text-slate-700 dark:text-slate-200">{project.data?.key ?? '…'}</div>
-                        {project.data?.name && <div className="mt-1 text-xs text-slate-500">{project.data.name}</div>}
+                        {project.data?.name && <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{project.data.name}</div>}
                       </td>
                       <td className="max-w-xl px-4 py-4">
                         <div className="flex items-start gap-2">
                           <span
                             {...order.handle(epic.id)}
-                            className="mt-0.5 shrink-0 rounded px-1 text-slate-400"
+                            className="mt-0.5 shrink-0 rounded px-1 text-slate-400 dark:text-slate-500"
                             aria-label={`Reorder ${epic.key}`}
                           >
                             ⠿
@@ -268,14 +268,14 @@ export function EpicsPage() {
                             <div className="font-semibold text-slate-900 dark:text-slate-100">{epic.title}</div>
                             <div className="mt-1 text-xs font-medium text-blue-700">{epic.key}</div>
                             {epic.description && (
-                              <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500">{epic.description}</p>
+                              <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500 dark:text-slate-400">{epic.description}</p>
                             )}
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-4">
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${epic.priority === 'critical' || epic.priority === 'high' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}
+                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${epic.priority === 'critical' || epic.priority === 'high' ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}
                         >
                           {epic.priority.charAt(0).toUpperCase() + epic.priority.slice(1)}
                         </span>
@@ -288,7 +288,7 @@ export function EpicsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-4 text-slate-500">
-                        <time dateTime={epic.createdAt}>
+                        <time className="dark:text-slate-400" dateTime={epic.createdAt}>
                           {new Date(epic.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}
                         </time>
                       </td>
@@ -329,21 +329,21 @@ export function EpicsPage() {
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <CountedField
                 label="Title"
-                className="text-sm font-semibold text-slate-700"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-200"
                 maxLength={TITLE_MAX}
                 value={editForm.title}
                 onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))}
 
                 required
               />
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Priority
                 <select
                   value={editForm.priority}
                   onChange={(event) =>
                     setEditForm((current) => ({ ...current, priority: event.target.value as Priority }))
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 >
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
@@ -353,7 +353,7 @@ export function EpicsPage() {
               </label>
               <CountedField
                 label="Description"
-                className="text-sm font-semibold text-slate-700 md:col-span-2"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-200 md:col-span-2"
                 maxLength={TEXT_MAX}
                 value={editForm.description}
                 onChange={(event) => setEditForm((current) => ({ ...current, description: event.target.value }))}

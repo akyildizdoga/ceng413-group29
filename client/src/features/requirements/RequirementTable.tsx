@@ -86,7 +86,7 @@ export function RequirementTable({
   return (
     <div className="overflow-x-auto">
       <table aria-label="Requirements" className="w-full whitespace-nowrap text-left text-sm">
-        <thead className="bg-slate-50 text-xs text-slate-600">
+        <thead className="bg-slate-50 text-xs text-slate-600 dark:bg-slate-950 dark:text-slate-300">
           <tr>
             {columns.map((column) => (
               <th
@@ -103,25 +103,25 @@ export function RequirementTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
           {!ordered.length && (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-500">
+              <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                 {empty}
               </td>
             </tr>
           )}
           {ordered.map((row) => (
-            <tr key={row.id} className="relative hover:bg-blue-50">
-              <td className="px-3 py-4 font-medium text-slate-700">
+            <tr key={row.id} className="relative hover:bg-blue-50 dark:hover:bg-slate-800/60">
+              <td className="px-3 py-4 font-medium text-slate-700 dark:text-slate-200">
                 {projectNames.get(row.projectId)?.name ?? projectName ?? '—'}
                 {(projectNames.get(row.projectId)?.key ?? projectKey) && (
-                  <div className="mt-1 text-xs font-normal text-slate-500">
+                  <div className="mt-1 text-xs font-normal text-slate-500 dark:text-slate-400">
                     {projectNames.get(row.projectId)?.key ?? projectKey}
                   </div>
                 )}
               </td>
-              <td className="px-3 py-4 font-medium text-blue-700">
+              <td className="px-3 py-4 font-medium text-blue-700 dark:text-blue-300">
                 <Link
                   className="after:absolute after:inset-0"
                   to={`/projects/${row.projectId}/requirements/${row.id}`}
@@ -133,14 +133,14 @@ export function RequirementTable({
               <td className="min-w-40 max-w-72 whitespace-normal break-words px-3 py-3 font-medium">
                 {row.title}
                 {row.description && (
-                  <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500">{row.description}</p>
+                  <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500 dark:text-slate-400">{row.description}</p>
                 )}
                 {row.archivedAt && ' (Archived)'}
               </td>
-              <td className="max-w-48 whitespace-normal break-words px-3 text-slate-600">
+              <td className="max-w-48 whitespace-normal break-words px-3 text-slate-600 dark:text-slate-300">
                 {names.get(row.epicId) ?? '—'}
               </td>
-              <td className="max-w-36 whitespace-normal break-words px-3 text-slate-600">{sprintName(row)}</td>
+              <td className="max-w-36 whitespace-normal break-words px-3 text-slate-600 dark:text-slate-300">{sprintName(row)}</td>
               <td className="px-3">
                 <PriorityBadge priority={row.priority} />
               </td>

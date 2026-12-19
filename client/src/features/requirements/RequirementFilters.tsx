@@ -106,7 +106,7 @@ export function RequirementFilters({ filters, change, epics, sprints }: Props) {
         </Button>
       </div>
       <div id={panelId} hidden={!expanded}>
-        <div className="grid gap-4 border-t border-slate-200 p-5 text-xs font-semibold text-slate-700 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+        <div className="grid gap-4 border-t border-slate-200 p-5 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:text-slate-200 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
           <div className="grid min-w-0 gap-2 sm:col-span-2 md:col-span-3 xl:col-span-1">
             <span>Search</span>
             <CountedField
@@ -126,7 +126,7 @@ export function RequirementFilters({ filters, change, epics, sprints }: Props) {
                     aria-label={'Filter ' + label.toLowerCase()}
                     value={filters[key] ?? ''}
                     onChange={(event) => change({ ...filters, [key]: event.target.value || undefined })}
-                    className="w-full min-w-0 rounded-lg border border-slate-300 px-2 py-2 text-sm font-normal"
+                    className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   >
                     <option value="">{empty}</option>
                     {values.map(([id, name]) => (
@@ -155,7 +155,7 @@ export function RequirementFilters({ filters, change, epics, sprints }: Props) {
               label && (
                 <button
                   key={key}
-                  className="max-w-48 truncate rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
+                  className="max-w-48 truncate rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300"
                   aria-label={'Remove ' + (key === 'priority' ? filters.priority : label)}
                   onClick={() => change({ ...filters, [key]: key === 'includeArchived' ? false : undefined })}
                 >

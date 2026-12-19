@@ -107,7 +107,7 @@ export function RequirementsPage() {
       )}
       {showCreate && epicsQuery.isSuccess && epics.length === 0 && (
         <Card className="mb-5 p-5">
-          <p className="text-sm text-slate-700">Every requirement belongs to an epic. Create an epic first.</p>
+          <p className="text-sm text-slate-700 dark:text-slate-200">Every requirement belongs to an epic. Create an epic first.</p>
           <Link className="mt-3 inline-block font-semibold text-blue-700" to={`/projects/${project}/epics?create=1`}>
             Create epic →
           </Link>
@@ -116,21 +116,21 @@ export function RequirementsPage() {
       {showCreate && epics.length > 0 && (
         <Dialog title="Create requirement" busy={busy} onClose={closeForm}>
           <form onSubmit={submit}>
-            <div className="mb-4 rounded-xl bg-slate-50 p-3 text-sm">
+            <div className="mb-4 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
               <p className="font-semibold">
                 {currentProject.data ? currentProject.data.key + ' · ' + currentProject.data.name : 'Current project'}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 Ripple assigns the ID on save and calculates status from linked tests.
               </p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Epic
                 <select
                   value={form.epicId}
                   onChange={(event) => setForm((current) => ({ ...current, epicId: event.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   required
                 >
                   <option value="">Select an epic</option>
@@ -141,12 +141,12 @@ export function RequirementsPage() {
                   ))}
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Priority
                 <select
                   value={form.priority}
                   onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value as Priority }))}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 >
                   {PRIORITIES.map((priority) => (
                     <option key={priority} value={priority}>
@@ -155,10 +155,10 @@ export function RequirementsPage() {
                   ))}
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700 md:col-span-2">
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-200 md:col-span-2">
                 Sprint (optional)
                 <select
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   value={sprintId}
                   onChange={(event) => setSprintId(event.target.value)}
                 >
@@ -202,8 +202,8 @@ export function RequirementsPage() {
 
       <RequirementFilters filters={filters} change={setFilters} epics={epics} sprints={sprints} />
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-          <h2 className="text-sm font-semibold">All requirements</h2>
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">All requirements</h2>
           <span
             className="mr-auto rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700"
             aria-live="polite"

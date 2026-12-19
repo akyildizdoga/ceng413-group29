@@ -27,6 +27,8 @@ server/src/
   modules/projects/         Project routes, service, repository and integration tests (Stream B)
   modules/epics/            Epic routes, service, repository and integration tests (Stream B)
   modules/requirements/     Requirement and criterion routes, service, repository and tests (Stream B)
+  modules/sprints/          Sprints, states and membership (stream A, FR-14 – FR-17): routes, service and integration tests
+  modules/runs/             Test runs (stream D, FR-18 – FR-21, FR-24): routes, service, repository and history tests
   modules/runs/status.service.ts  getTestStatuses / getRequirementStatuses (stream D; used by every stream)
   test/helpers.ts           Test logger + TEST_DATABASE_URL guard
   test/db.ts                createTestDatabase(): throw-away migrated database on TEST_DATABASE_URL
@@ -51,6 +53,9 @@ client/src/
   features/epics/           EpicsPage, EpicOverview, queries and frontend tests (Stream B)
   features/requirements/    WorkspaceRequirementsPage, RequirementsPage, RequirementDetailPage, RequirementTable,
                             RequirementFilters, queries and tests (Stream B)
+  features/sprints/         Sprint list, sprint page, state changes, membership and add-requirement picker (Stream A)
+    queries.ts                Shared sprint hooks and query keys for every stream
+  features/runs/            Test runs, step results, run history, outcome badges and queries (Stream D)
   components/ui/            Dialog, Notifications, SettingsIcon, ViewSwitcher and useReorder
                             Shared badges, CountedField, error/loading/empty states and date formatting
   test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock
