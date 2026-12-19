@@ -132,6 +132,11 @@ describe.skipIf(!testDatabaseUrl)('requirements routes', () => {
     expect(edited.status).toBe(200);
     expect(acceptanceCriterionSchema.parse(edited.body).text).toBe('Edited criterion');
 
+    await request(app)
+      .put(`/api/v1/requirements/${requirement.id}/criteria/order`)
+      .send({ ids: [firstCriterion.id] })
+      .expect(422);
+
     const reordered = await request(app)
       .put(`/api/v1/requirements/${requirement.id}/criteria/order`)
       .send({ ids: [secondCriterion.id, firstCriterion.id] });
@@ -169,7 +174,9 @@ describe.skipIf(!testDatabaseUrl)('requirements routes', () => {
     expect(requirement.status).toBe(201);
     const row = requirementSchema.parse(requirement.body);
 
-    await request(app).post(`/api/v1/projects/${project.id}/archive`);
+    await request(app).patch(`/api/v1/requirements/${row.id}`).send({ epicId: epicTwo.id }).expect(422);
+    await request(app).post(`/api/v1/projects/${project.id}/archive`).expect(200);
+    await request(app).post(`/api/v1/requirements/${row.id}/criteria`).send({ text: 'Blocked' }).expect(422);
     const blocked = await request(app).patch(`/api/v1/requirements/${row.id}`).send({ title: 'Blocked' });
     expect(blocked.status).toBe(422);
   });

@@ -43,7 +43,7 @@ export function RequirementDetailPage() {
   const [formError, setFormError] = useState('');
 
   const requirementQuery = useRequirement(project, requirement);
-  const criteriaQuery = useCriteria(project, requirement);
+  const criteriaQuery = useCriteria(project, requirementQuery.data?.projectId === project ? requirement : '');
   const epicsQuery = useEpics(project, false);
   const updateRequirement = useUpdateRequirement(project);
   const archiveRequirement = useArchiveRequirement(project);
@@ -146,7 +146,8 @@ export function RequirementDetailPage() {
   }
   if (requirementQuery.isError) return <ErrorMessage error={requirementQuery.error} />;
   if (criteriaQuery.isError) return <ErrorMessage error={criteriaQuery.error} />;
-  if (!requirementQuery.data) return <ErrorMessage error={new Error('Requirement not found')} />;
+  if (!requirementQuery.data || requirementQuery.data.projectId !== project)
+    return <ErrorMessage error={new Error('Requirement not found')} />;
 
   const requirementData = requirementQuery.data;
   const criteria = criteriaQuery.data ?? [];

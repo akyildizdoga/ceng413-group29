@@ -53,6 +53,17 @@ function renderPage() {
 }
 
 describe('RequirementDetailPage', () => {
+  it('blocks details and criteria for a requirement from another project', async () => {
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) =>
+        Promise.resolve(Response.json(String(input).includes('/epics') ? [] : { ...requirement, projectId: epic.id })),
+      );
+    renderPage();
+    expect(await screen.findByText('Requirement not found')).toBeInTheDocument();
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/criteria'))).toBe(false);
+  });
+
   it('loads requirement and acceptance criteria', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = String(input);
@@ -98,14 +109,14 @@ describe('RequirementDetailPage', () => {
       target: { value: 'New criterion' },
     });
     fireEvent.click(within(addForm).getByRole('button', { name: 'Add criterion' }));
-    expect(await screen.findByText('New criterion')).toBeInTheDocument();
+    expect(await screen.findByText('New criterion', { selector: 'p' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(within(screen.getByText(criterion.text).parentElement!).getByRole('button', { name: 'Edit' }));
     const editForm = screen.getByRole('button', { name: 'Save criterion' }).closest('form')!;
     fireEvent.change(within(editForm).getByLabelText('Criterion text'), {
       target: { value: 'Edited criterion' },
     });
     fireEvent.click(within(editForm).getByRole('button', { name: 'Save criterion' }));
-    expect(await screen.findByText('Edited criterion')).toBeInTheDocument();
+    expect(await screen.findByText('Edited criterion', { selector: 'p' })).toBeInTheDocument();
   });
 });

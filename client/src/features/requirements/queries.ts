@@ -5,6 +5,8 @@ import {
   acceptanceCriterionSchema,
   createRequirementSchema,
   requirementFilterSchema,
+  requirementSchema,
+  STATUS_POLL_INTERVAL_MS,
   requirementWithStatusSchema,
   sprintSchema,
   updateRequirementSchema,
@@ -32,6 +34,7 @@ function filterQuery(filter: RequirementFilter): string {
 
 export function useRequirements(projectId: string, filter: RequirementFilter) {
   return useQuery({
+    refetchInterval: STATUS_POLL_INTERVAL_MS,
     queryKey: [...projectKey(projectId), 'requirements', filter],
     queryFn: () =>
       apiGet(`/api/v1/projects/${projectId}/requirements${filterQuery(filter)}`, requirementWithStatusSchema.array()),
@@ -41,6 +44,7 @@ export function useRequirements(projectId: string, filter: RequirementFilter) {
 
 export function useRequirement(projectId: string, requirementId: string) {
   return useQuery({
+    refetchInterval: STATUS_POLL_INTERVAL_MS,
     queryKey: [...projectKey(projectId), 'requirements', requirementId],
     queryFn: () => apiGet(`/api/v1/requirements/${requirementId}`, requirementWithStatusSchema),
     enabled: Boolean(projectId && requirementId),
@@ -59,7 +63,7 @@ export function useCreateRequirement(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateRequirementInput) =>
-      apiSend('POST', `/api/v1/projects/${projectId}/requirements`, input, requirementWithStatusSchema),
+      apiSend('POST', `/api/v1/projects/${projectId}/requirements`, input, requirementSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
   });
 }
@@ -68,7 +72,7 @@ export function useUpdateRequirement(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ requirementId, input }: { requirementId: string; input: UpdateRequirementInput }) =>
-      apiSend('PATCH', `/api/v1/requirements/${requirementId}`, input, requirementWithStatusSchema),
+      apiSend('PATCH', `/api/v1/requirements/${requirementId}`, input, requirementSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
   });
 }
@@ -77,7 +81,7 @@ export function useArchiveRequirement(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (requirementId: string) =>
-      apiSend('POST', `/api/v1/requirements/${requirementId}/archive`, undefined, requirementWithStatusSchema),
+      apiSend('POST', `/api/v1/requirements/${requirementId}/archive`, undefined, requirementSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
   });
 }
@@ -86,7 +90,7 @@ export function useUnarchiveRequirement(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (requirementId: string) =>
-      apiSend('POST', `/api/v1/requirements/${requirementId}/unarchive`, undefined, requirementWithStatusSchema),
+      apiSend('POST', `/api/v1/requirements/${requirementId}/unarchive`, undefined, requirementSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
   });
 }

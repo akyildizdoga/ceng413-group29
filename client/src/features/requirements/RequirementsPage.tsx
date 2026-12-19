@@ -227,6 +227,8 @@ export function RequirementsPage() {
         </select>
       </div>
 
+      {epicsQuery.isError && <ErrorMessage error={epicsQuery.error} />}
+      {sprintsQuery.isError && <ErrorMessage error={sprintsQuery.error} />}
       {requirementsQuery.isLoading && <LoadingState label="Loading requirements…" />}
       {requirementsQuery.isError && <ErrorMessage error={requirementsQuery.error} />}
       {requirementsQuery.data && requirementsQuery.data.length === 0 && (
@@ -247,6 +249,7 @@ export function RequirementsPage() {
                     <p className="mt-2 text-xs text-slate-400">Updated {formatDateTime(requirement.updatedAt)}</p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
+                    {requirement.archivedAt && <span>Archived</span>}
                     <StatusBadge status={requirement.status} />
                     <PriorityBadge priority={requirement.priority} />
                   </div>

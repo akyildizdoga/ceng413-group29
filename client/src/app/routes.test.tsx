@@ -13,7 +13,10 @@ describe('application routes', () => {
     ['/projects/p1/settings', 'Project settings'],
     ['/projects/p1/epics', 'Epics'],
     ['/projects/p1/requirements', 'Requirements'],
-    ['/projects/p1/requirements/r1', 'Requirement detail'],
+    [
+      '/projects/0b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f/requirements/9e8a17b2-2f0a-4e5d-a1c8-6f4623d7289e',
+      'Requirement detail',
+    ],
     ['/projects/p1/test-cases', 'Test cases'],
     ['/projects/p1/test-cases/t1', 'Test case detail'],
     ['/projects/p1/runs/r1', 'Test run'],
@@ -22,6 +25,23 @@ describe('application routes', () => {
   ])('renders the exact route %s', async (path, heading) => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = String(input);
+      if (url === '/api/v1/requirements/9e8a17b2-2f0a-4e5d-a1c8-6f4623d7289e') {
+        return Promise.resolve(
+          Response.json({
+            id: '9e8a17b2-2f0a-4e5d-a1c8-6f4623d7289e',
+            projectId: '0b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f',
+            epicId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+            key: 'RIP-REQ-001',
+            title: 'Requirement',
+            description: '',
+            priority: 'medium',
+            status: 'no_tests',
+            archivedAt: null,
+            createdAt: '2026-12-18T12:00:00Z',
+            updatedAt: '2026-12-18T12:00:00Z',
+          }),
+        );
+      }
       if (url === '/api/v1/projects/p1') {
         return Promise.resolve(
           Response.json({
@@ -35,6 +55,7 @@ describe('application routes', () => {
           }),
         );
       }
+      if (url !== '/api/v1/meta') return Promise.resolve(Response.json([]));
       return Promise.resolve(Response.json({ name: 'Ripple', version: '1.2.3', database: 'up' }));
     });
     const router = createMemoryRouter(appRouteObjects, { initialEntries: [path] });

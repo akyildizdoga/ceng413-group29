@@ -19,13 +19,6 @@ import {
   useUpdateEpic,
 } from './queries';
 
-const priorityOrder: Record<Priority, number> = {
-  critical: 0,
-  high: 1,
-  medium: 2,
-  low: 3,
-};
-
 export function EpicsPage() {
   const { projectId } = useParams();
   const id = projectId ?? '';
@@ -45,7 +38,7 @@ export function EpicsPage() {
   });
   const [formError, setFormError] = useState('');
 
-  const epicsQuery = useEpics(id, includeArchived);
+  const epicsQuery = useEpics(id, true);
   const createEpic = useCreateEpic(id);
   const updateEpic = useUpdateEpic(id);
   const archiveEpic = useArchiveEpic(id);
@@ -55,9 +48,10 @@ export function EpicsPage() {
   const visibleEpics = useMemo(() => {
     const epics = epicsQuery.data ?? [];
     return epics
+      .filter((epic) => includeArchived || !epic.archivedAt)
       .filter((epic) => priorityFilter === 'all' || epic.priority === priorityFilter)
-      .sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority] || a.position - b.position);
-  }, [epicsQuery.data, priorityFilter]);
+      .sort((a, b) => a.position - b.position);
+  }, [epicsQuery.data, priorityFilter, includeArchived]);
 
   const submitCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -103,9 +97,11 @@ export function EpicsPage() {
 
   const moveEpic = (epicId: string, direction: -1 | 1) => {
     const ordered = [...(epicsQuery.data ?? [])].sort((a, b) => a.position - b.position);
+    const visibleIndex = visibleEpics.findIndex((epic) => epic.id === epicId);
+    const neighbor = visibleEpics[visibleIndex + direction];
+    if (visibleIndex < 0 || !neighbor) return;
     const index = ordered.findIndex((epic) => epic.id === epicId);
-    const nextIndex = index + direction;
-    if (index < 0 || nextIndex < 0 || nextIndex >= ordered.length) return;
+    const nextIndex = ordered.findIndex((epic) => epic.id === neighbor.id);
     [ordered[index], ordered[nextIndex]] = [ordered[nextIndex]!, ordered[index]!];
     const parsed = reorderSchema.safeParse({ ids: ordered.map((epic) => epic.id) });
     if (parsed.success) reorderEpics.mutate(parsed.data.ids);

@@ -35,6 +35,33 @@ describe('EpicsPage', () => {
     expect(screen.getByText('RIP-EP-001')).toBeInTheDocument();
   });
 
+  it('moves visible epics across priorities without displacing archived rows', async () => {
+    const hidden = { ...epic, id: crypto.randomUUID(), position: 2, archivedAt: epic.createdAt, title: 'Hidden' };
+    const last = { ...epic, id: crypto.randomUUID(), position: 3, priority: 'critical', title: 'Last' };
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((_url, init) =>
+        Promise.resolve(
+          init?.method === 'PUT' ? new Response(null, { status: 204 }) : Response.json([epic, hidden, last]),
+        ),
+      );
+    renderWithProviders(
+      <Routes>
+        <Route path="/projects/:projectId/epics" element={<EpicsPage />} />
+      </Routes>,
+      { initialEntries: [`/projects/${epic.projectId}/epics`] },
+    );
+    await screen.findByText('Last');
+    expect(screen.queryByText('Hidden')).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: '↓' })[0]!);
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        `/api/v1/projects/${epic.projectId}/epics/order`,
+        expect.objectContaining({ method: 'PUT', body: JSON.stringify({ ids: [last.id, hidden.id, epic.id] }) }),
+      ),
+    );
+  });
+
   it('creates an epic through the API', async () => {
     let getCount = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {

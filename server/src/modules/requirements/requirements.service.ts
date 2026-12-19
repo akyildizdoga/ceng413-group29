@@ -58,7 +58,7 @@ export async function listRequirements(
   );
   const result = rows.map((row) => ({
     ...toRequirement(row),
-    status: statuses.get(row.id) ?? 'no_tests',
+    status: statuses.get(row.id)!,
   }));
   return filter.status ? result.filter((requirement) => requirement.status === filter.status) : result;
 }
@@ -66,7 +66,7 @@ export async function listRequirements(
 export async function getRequirement(db: Db, requirementId: string): Promise<RequirementWithStatus> {
   const requirement = await repository.findRequirementById(db, requirementId);
   if (!requirement) throw notFound('Requirement');
-  const status = (await getRequirementStatuses(db, [requirement.id])).get(requirement.id) ?? 'no_tests';
+  const status = (await getRequirementStatuses(db, [requirement.id])).get(requirement.id)!;
   return { ...toRequirement(requirement), status };
 }
 
@@ -105,7 +105,9 @@ export async function setRequirementArchived(db: Db, requirementId: string, arch
   return db.transaction(async (tx) => {
     await assertProjectWritable(tx, requirement.projectId);
     if (!archived) {
-      const epic = await repository.findEpicById(tx, requirement.epicId);
+      const current = await repository.findRequirementById(tx, requirementId);
+      if (!current) throw notFound('Requirement');
+      const epic = await repository.findEpicById(tx, current.epicId);
       if (epic?.archivedAt) throw ruleViolation('Epic is archived');
     }
     const updated = await repository.setRequirementArchived(tx, requirementId, archived);

@@ -69,7 +69,7 @@ describe('RequirementsPage', () => {
 
     expect(await screen.findByText('Create a project')).toBeInTheDocument();
     expect(screen.getByText('RIP-REQ-001')).toBeInTheDocument();
-    expect(screen.getByText('No Tests')).toBeInTheDocument();
+    expect(within(screen.getByRole('link', { name: /RIP-REQ-001/ })).getByText('No Tests')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Project management' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Sprint 1' })).toBeInTheDocument();
   });
@@ -80,7 +80,7 @@ describe('RequirementsPage', () => {
       const url = String(input);
       if (init?.method === 'POST') {
         created = true;
-        return Promise.resolve(Response.json(requirement));
+        return Promise.resolve(Response.json({ ...requirement, status: undefined }, { status: 201 }));
       }
       if (url.includes('/epics')) return Promise.resolve(Response.json([epic]));
       if (url.includes('/sprints')) return Promise.resolve(Response.json([sprint]));

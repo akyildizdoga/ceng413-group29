@@ -25,6 +25,23 @@ Invalid params, query or body → `400 VALIDATION_ERROR` with the Zod issues in 
 | POST   | `/api/v1/epics/:epicId/unarchive`         | Unarchive an epic                                        | `epicSchema`          |
 | PUT    | `/api/v1/projects/:projectId/epics/order` | Save the 1..n epic order                                 | `reorderSchema`       |
 
+### Requirements and acceptance criteria (stream B, FR-05 – FR-07)
+
+Under `/api/v1`. List filters combine with AND. Search matches literal text in key, title or description, ignoring case. List and detail reads use Stream D statuses.
+
+| Method | Path                                                       | Contract                                                           |
+| ------ | ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| GET    | `/projects/:projectId/requirements`                        | `requirementFilterSchema` → `requirementWithStatusSchema[]`        |
+| POST   | `/projects/:projectId/requirements`                        | `createRequirementSchema` → 201 `requirementSchema`                |
+| GET    | `/requirements/:id`                                        | `requirementWithStatusSchema`                                      |
+| PATCH  | `/requirements/:id`                                        | `updateRequirementSchema` → `requirementSchema`                    |
+| POST   | `/requirements/:id/archive`, `/requirements/:id/unarchive` | `requirementSchema`                                                |
+| GET    | `/requirements/:id/criteria`                               | `acceptanceCriterionSchema[]`                                      |
+| POST   | `/requirements/:id/criteria`                               | `acceptanceCriterionInputSchema` → 201 `acceptanceCriterionSchema` |
+| PATCH  | `/criteria/:id`                                            | `acceptanceCriterionInputSchema` → `acceptanceCriterionSchema`     |
+| DELETE | `/criteria/:id`                                            | 204                                                                |
+| PUT    | `/requirements/:id/criteria/order`                         | `reorderSchema` → 204, all current ids exactly once                |
+
 ### Sprints (stream A, FR-14 – FR-17)
 
 All under `/api/v1`. Writes in an archived project → `422` (E17). Rules: `server/src/modules/sprints/sprints.service.ts`.
@@ -46,14 +63,12 @@ All under `/api/v1`. Writes in an archived project → `422` (E17). Rules: `serv
 
 All under `/api/v1`. No pagination, no optimistic concurrency (`docs/DATA_MODEL.md` § limitations). Archive / unarchive = `POST …/archive`, `POST …/unarchive`.
 
-| Stream | Area                 | Endpoints                                                                                                                                                                              | Input contracts                                                                 |
-| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| B      | Requirements         | `GET /projects/:pid/requirements?epicId&status&priority&sprintId&q&includeArchived` · `POST /projects/:pid/requirements` · `GET` `PATCH /requirements/:id` · archive / unarchive       | `requirementFilterSchema`, `createRequirementSchema`, `updateRequirementSchema` |
-| B      | Acceptance criteria  | `GET` `POST /requirements/:id/criteria` · `PATCH` `DELETE /criteria/:id` · `PUT /requirements/:id/criteria/order`                                                                      | `acceptanceCriterionInputSchema`, `reorderSchema`                               |
-| C      | Links / traceability | `GET /requirements/:id/tests` · `PUT` `DELETE /requirements/:id/tests/:testCaseId` · `GET /requirements/:id/trace`                                                                     | —                                                                               |
-| C      | Test cases           | `GET` `POST /projects/:pid/test-cases` · `GET` `PATCH /test-cases/:id` · archive / unarchive · `POST /test-cases/:id/copy`                                                             | `createTestCaseSchema`, `updateTestCaseSchema`, `copyTestCaseSchema`            |
-| C      | Steps                | `GET` `POST /test-cases/:id/steps` · `PATCH` `DELETE /steps/:id` · `PUT /test-cases/:id/steps/order`                                                                                   | `createTestStepSchema`, `updateTestStepSchema`, `reorderSchema`                 |
-| A      | Sprints              | `GET` `POST /projects/:pid/sprints` · `GET` `PATCH` `DELETE /sprints/:id` · `POST /sprints/:id/start` · `POST /sprints/:id/complete` · `PUT` `DELETE /sprints/:id/requirements/:reqId` | `createSprintSchema`, `updateSprintSchema`                                      |
-| A      | Board                | `GET /sprints/:id/board`                                                                                                                                                               | response `sprintBoardSchema`                                                    |
-| D      | Runs                 | `POST /test-cases/:id/runs` · `GET /runs/:id` · `PUT /runs/:id/steps/:position` · `POST /runs/:id/complete` · `POST /runs/:id/abort`                                                   | `startRunSchema`, `recordStepResultSchema`; response `testRunDetailSchema`      |
-| D      | History              | `GET /test-cases/:id/runs` · `GET /requirements/:id/runs` · `GET /sprints/:id/runs`                                                                                                    | response `testRunSchema[]`                                                      |
+| Stream | Area                 | Endpoints                                                                                                                                                                              | Input contracts                                                            |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| C      | Links / traceability | `GET /requirements/:id/tests` · `PUT` `DELETE /requirements/:id/tests/:testCaseId` · `GET /requirements/:id/trace`                                                                     | —                                                                          |
+| C      | Test cases           | `GET` `POST /projects/:pid/test-cases` · `GET` `PATCH /test-cases/:id` · archive / unarchive · `POST /test-cases/:id/copy`                                                             | `createTestCaseSchema`, `updateTestCaseSchema`, `copyTestCaseSchema`       |
+| C      | Steps                | `GET` `POST /test-cases/:id/steps` · `PATCH` `DELETE /steps/:id` · `PUT /test-cases/:id/steps/order`                                                                                   | `createTestStepSchema`, `updateTestStepSchema`, `reorderSchema`            |
+| A      | Sprints              | `GET` `POST /projects/:pid/sprints` · `GET` `PATCH` `DELETE /sprints/:id` · `POST /sprints/:id/start` · `POST /sprints/:id/complete` · `PUT` `DELETE /sprints/:id/requirements/:reqId` | `createSprintSchema`, `updateSprintSchema`                                 |
+| A      | Board                | `GET /sprints/:id/board`                                                                                                                                                               | response `sprintBoardSchema`                                               |
+| D      | Runs                 | `POST /test-cases/:id/runs` · `GET /runs/:id` · `PUT /runs/:id/steps/:position` · `POST /runs/:id/complete` · `POST /runs/:id/abort`                                                   | `startRunSchema`, `recordStepResultSchema`; response `testRunDetailSchema` |
+| D      | History              | `GET /test-cases/:id/runs` · `GET /requirements/:id/runs` · `GET /sprints/:id/runs`                                                                                                    | response `testRunSchema[]`                                                 |
