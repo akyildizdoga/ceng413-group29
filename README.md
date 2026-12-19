@@ -58,6 +58,8 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 Always pass `-p ripple` to `docker compose`. Without it the project name comes from the folder name, so a clone in another folder starts a second, empty Postgres on the same port.
 
+On Apple Silicon, build the image with `docker build --platform linux/amd64 -t ripple .`: the native arm64 build stops on purpose until Alpine publishes the busybox fix for arm64 ([docs/DECISIONS.md](docs/DECISIONS.md), 2026-12-18).
+
 Integration tests need `TEST_DATABASE_URL` (see `.env.example`); they create and drop their own databases on that server. If the `ripple_test` database is missing (it is created only with a new volume): `docker compose -p ripple exec postgres psql -U postgres -c "CREATE DATABASE ripple_test"`.
 
 **`npm ci` fails with "lock file's esbuild@0.25.12 does not satisfy esbuild@0.28.2"?** Your npm is too old, not the lock file. Seen with Node 24.6.0 (npm 11.5.1); npm 11.21.3, which CI uses through the latest Node 24, installs the same lock file cleanly. Fix: update to the latest Node 24. Workaround without updating: `npx -y npm@11 ci`. Do not run `npm install` to "repair" the lock file.
