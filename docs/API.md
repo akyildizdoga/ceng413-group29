@@ -42,6 +42,27 @@ Under `/api/v1`. List filters combine with AND. Search matches literal text in k
 | DELETE | `/criteria/:id`                                            | 204                                                                |
 | PUT    | `/requirements/:id/criteria/order`                         | `reorderSchema` → 204, all current ids exactly once                |
 
+### Stream C1 — implemented
+
+| Method       | Path                                 | Purpose                   | Contract               |
+| ------------ | ------------------------------------ | ------------------------- | ---------------------- |
+| GET/POST     | `/api/v1/projects/:pid/test-cases`   | List/create test cases    | `createTestCaseSchema` |
+| GET/PATCH    | `/api/v1/test-cases/:id`             | Read/update a test case   | `updateTestCaseSchema` |
+| POST         | `/api/v1/test-cases/:id/archive`     | Archive a test case       | —                      |
+| POST         | `/api/v1/test-cases/:id/unarchive`   | Unarchive a test case     | —                      |
+| GET/POST     | `/api/v1/test-cases/:id/steps`       | List/append ordered steps | `createTestStepSchema` |
+| PATCH/DELETE | `/api/v1/steps/:id`                  | Edit/delete a step        | `updateTestStepSchema` |
+| PUT          | `/api/v1/test-cases/:id/steps/order` | Reorder steps             | `reorderSchema`        |
+
+### Stream C2 — implemented
+
+| Method     | Path                                         | Purpose                                 | Contract                    |
+| ---------- | -------------------------------------------- | --------------------------------------- | --------------------------- |
+| GET        | `/api/v1/requirements/:id/tests`             | List tests linked to a requirement      | —                           |
+| PUT/DELETE | `/api/v1/requirements/:id/tests/:testCaseId` | Link/unlink a test case and requirement | `requirementTestLinkSchema` |
+| GET        | `/api/v1/test-cases/:id/requirements`        | List requirements linked to a test case | —                           |
+| POST       | `/api/v1/test-cases/:id/copy`                | Copy a test case                        | `copyTestCaseSchema`        |
+
 ### Sprints (stream A, FR-14 – FR-17)
 
 All under `/api/v1`. Writes in an archived project → `422` (E17). Rules: `server/src/modules/sprints/sprints.service.ts`.
@@ -78,9 +99,13 @@ All under `/api/v1`. A run copies the test case's current steps (positions 1..n)
 
 All under `/api/v1`. No pagination, no optimistic concurrency (`docs/DATA_MODEL.md` § limitations). Archive / unarchive = `POST …/archive`, `POST …/unarchive`.
 
-| Stream | Area                 | Endpoints                                                                                                                  | Input contracts                                                      |
-| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| C      | Links / traceability | `GET /requirements/:id/tests` · `PUT` `DELETE /requirements/:id/tests/:testCaseId` · `GET /requirements/:id/trace`         | —                                                                    |
-| C      | Test cases           | `GET` `POST /projects/:pid/test-cases` · `GET` `PATCH /test-cases/:id` · archive / unarchive · `POST /test-cases/:id/copy` | `createTestCaseSchema`, `updateTestCaseSchema`, `copyTestCaseSchema` |
-| C      | Steps                | `GET` `POST /test-cases/:id/steps` · `PATCH` `DELETE /steps/:id` · `PUT /test-cases/:id/steps/order`                       | `createTestStepSchema`, `updateTestStepSchema`, `reorderSchema`      |
-| A      | Board                | `GET /sprints/:id/board`                                                                                                   | response `sprintBoardSchema`                                         |
+| Stream | Area                 | Endpoints                                                                                                                                                                        | Input contracts                                                                 |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| B      | Projects             | `GET` `POST /projects` · `GET` `PATCH /projects/:id` · archive / unarchive                                                                                                       | `createProjectSchema`, `updateProjectSchema`                                    |
+| B      | Epics                | `GET` `POST /projects/:pid/epics` · `GET` `PATCH /epics/:id` · archive / unarchive · `PUT /projects/:pid/epics/order`                                                            | `createEpicSchema`, `updateEpicSchema`, `reorderSchema`                         |
+| B      | Requirements         | `GET /projects/:pid/requirements?epicId&status&priority&sprintId&q&includeArchived` · `POST /projects/:pid/requirements` · `GET` `PATCH /requirements/:id` · archive / unarchive | `requirementFilterSchema`, `createRequirementSchema`, `updateRequirementSchema` |
+| B      | Acceptance criteria  | `GET` `POST /requirements/:id/criteria` · `PATCH` `DELETE /criteria/:id` · `PUT /requirements/:id/criteria/order`                                                                | `acceptanceCriterionInputSchema`, `reorderSchema`                               |
+| C      | Links / traceability | `GET /requirements/:id/tests` · `PUT` `DELETE /requirements/:id/tests/:testCaseId` · `GET /requirements/:id/trace`                                                               | —                                                                               |
+| C      | Test cases           | `GET` `POST /projects/:pid/test-cases` · `GET` `PATCH /test-cases/:id` · archive / unarchive · `POST /test-cases/:id/copy`                                                       | `createTestCaseSchema`, `updateTestCaseSchema`, `copyTestCaseSchema`            |
+| C      | Steps                | `GET` `POST /test-cases/:id/steps` · `PATCH` `DELETE /steps/:id` · `PUT /test-cases/:id/steps/order`                                                                             | `createTestStepSchema`, `updateTestStepSchema`, `reorderSchema`                 |
+| A      | Board                | `GET /sprints/:id/board`                                                                                                                                                         | response `sprintBoardSchema`                                                    |
