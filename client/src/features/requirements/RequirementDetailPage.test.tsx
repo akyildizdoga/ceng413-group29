@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/render';
@@ -67,6 +67,7 @@ describe('RequirementDetailPage', () => {
   it('loads requirement and acceptance criteria', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = String(input);
+      if (url === `/api/v1/requirements/${requirement.id}/runs`) return Promise.resolve(Response.json([]));
       if (url.includes('/criteria')) return Promise.resolve(Response.json([criterion]));
       if (url.includes('/epics')) return Promise.resolve(Response.json([epic]));
       return Promise.resolve(Response.json(requirement));
@@ -82,6 +83,7 @@ describe('RequirementDetailPage', () => {
     let criteria = [criterion];
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = String(input);
+      if (url === `/api/v1/requirements/${requirement.id}/runs`) return Promise.resolve(Response.json([]));
       if (url.includes('/criteria') && init?.method === 'POST') {
         const newCriterion = {
           ...criterion,
@@ -110,6 +112,7 @@ describe('RequirementDetailPage', () => {
     });
     fireEvent.click(within(addForm).getByRole('button', { name: 'Add criterion' }));
     expect(await screen.findByText('New criterion', { selector: 'p' })).toBeInTheDocument();
+    await waitFor(() => expect(addForm).not.toBeInTheDocument());
 
     fireEvent.click(within(screen.getByText(criterion.text).parentElement!).getByRole('button', { name: 'Edit' }));
     const editForm = screen.getByRole('button', { name: 'Save criterion' }).closest('form')!;
