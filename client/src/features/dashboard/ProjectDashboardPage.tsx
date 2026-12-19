@@ -76,12 +76,17 @@ export function ProjectDashboardPage() {
               <Link to={card.to} className="block text-left">
                 <p className="flex items-center justify-between text-sm font-medium text-slate-600 dark:text-slate-400">
                   {card.label}
-                  <span className="text-slate-400 group-hover:text-blue-700 dark:group-hover:text-blue-300" aria-hidden="true">
+                  <span
+                    className="text-slate-400 group-hover:text-blue-700 dark:group-hover:text-blue-300"
+                    aria-hidden="true"
+                  >
                     ↗
                   </span>
                 </p>
                 <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-slate-100">{card.count ?? '—'}</p>
-                <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">{card.count === undefined ? 'No data loaded' : card.note}</p>
+                <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                  {card.count === undefined ? 'No data loaded' : card.note}
+                </p>
               </Link>
             </Card>
           ))}
@@ -103,7 +108,9 @@ export function ProjectDashboardPage() {
                     <span className="mr-2 text-xs font-medium text-blue-700">{row.key}</span>
                     {row.title}
                   </span>
-                  <time className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{formatDateTime(row.updatedAt)}</time>
+                  <time className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                    {formatDateTime(row.updatedAt)}
+                  </time>
                 </Link>
               ))}
               <p className="py-5 text-sm text-slate-500 dark:text-slate-400">
@@ -125,7 +132,9 @@ export function ProjectDashboardPage() {
               <h2 className="font-semibold text-slate-900 dark:text-slate-100">Traceability</h2>
             </div>
             <div className="p-5">
-              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">Epic → requirement → test case → step → result.</p>
+              <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                Epic → requirement → test case → step → result.
+              </p>
               <Button variant="ghost" size="sm" className="mt-4" onClick={() => navigate(destination('requirements'))}>
                 {projectId ? 'Open requirement' : 'Browse requirements'}
               </Button>

@@ -133,14 +133,18 @@ export function RequirementTable({
               <td className="min-w-40 max-w-72 whitespace-normal break-words px-3 py-3 font-medium">
                 {row.title}
                 {row.description && (
-                  <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500 dark:text-slate-400">{row.description}</p>
+                  <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                    {row.description}
+                  </p>
                 )}
                 {row.archivedAt && ' (Archived)'}
               </td>
               <td className="max-w-48 whitespace-normal break-words px-3 text-slate-600 dark:text-slate-300">
                 {names.get(row.epicId) ?? '—'}
               </td>
-              <td className="max-w-36 whitespace-normal break-words px-3 text-slate-600 dark:text-slate-300">{sprintName(row)}</td>
+              <td className="max-w-36 whitespace-normal break-words px-3 text-slate-600 dark:text-slate-300">
+                {sprintName(row)}
+              </td>
               <td className="px-3">
                 <PriorityBadge priority={row.priority} />
               </td>

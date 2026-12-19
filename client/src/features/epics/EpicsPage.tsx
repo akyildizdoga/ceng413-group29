@@ -183,7 +183,9 @@ export function EpicsPage() {
       )}
 
       <EpicFilters value={filters} change={setFilters} />
-          {requirements.isError && <p className="mb-4 text-sm text-amber-700 dark:text-amber-300">Requirement progress is unavailable.</p>}
+      {requirements.isError && (
+        <p className="mb-4 text-sm text-amber-700 dark:text-amber-300">Requirement progress is unavailable.</p>
+      )}
       {(epicsQuery.isLoading || (filters.progress && requirements.isPending)) && (
         <LoadingState label="Loading epics…" />
       )}
@@ -253,7 +255,9 @@ export function EpicsPage() {
                     >
                       <td className="px-4 py-4">
                         <div className="font-medium text-slate-700 dark:text-slate-200">{project.data?.key ?? '…'}</div>
-                        {project.data?.name && <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{project.data.name}</div>}
+                        {project.data?.name && (
+                          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{project.data.name}</div>
+                        )}
                       </td>
                       <td className="max-w-xl px-4 py-4">
                         <div className="flex items-start gap-2">
@@ -268,7 +272,9 @@ export function EpicsPage() {
                             <div className="font-semibold text-slate-900 dark:text-slate-100">{epic.title}</div>
                             <div className="mt-1 text-xs font-medium text-blue-700">{epic.key}</div>
                             {epic.description && (
-                              <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500 dark:text-slate-400">{epic.description}</p>
+                              <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                                {epic.description}
+                              </p>
                             )}
                           </div>
                         </div>

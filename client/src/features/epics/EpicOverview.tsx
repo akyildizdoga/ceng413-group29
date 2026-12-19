@@ -11,7 +11,8 @@ type Filters = typeof initialEpicFilters;
 const stages = ['Open', 'In progress', 'Completed'] as const;
 
 export function EpicFilters({ value, change }: { value: Filters; change: (next: Filters) => void }) {
-  const select = 'min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
+  const select =
+    'min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
   return (
     <Card className="mb-5 grid gap-3 p-4 text-xs font-semibold text-slate-600 dark:text-slate-300 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto_auto] xl:items-end">
       <div className="grid min-w-0 gap-2 sm:col-span-2 xl:col-span-1">
@@ -134,7 +135,9 @@ export function EpicOverview({
           title
         )}
         {epic.description && (
-              <p className={`mt-1 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300 ${overview ? 'line-clamp-2' : ''}`}>
+          <p
+            className={`mt-1 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300 ${overview ? 'line-clamp-2' : ''}`}
+          >
             {epic.description}
           </p>
         )}

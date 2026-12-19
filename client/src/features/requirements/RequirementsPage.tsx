@@ -107,7 +107,9 @@ export function RequirementsPage() {
       )}
       {showCreate && epicsQuery.isSuccess && epics.length === 0 && (
         <Card className="mb-5 p-5">
-          <p className="text-sm text-slate-700 dark:text-slate-200">Every requirement belongs to an epic. Create an epic first.</p>
+          <p className="text-sm text-slate-700 dark:text-slate-200">
+            Every requirement belongs to an epic. Create an epic first.
+          </p>
           <Link className="mt-3 inline-block font-semibold text-blue-700" to={`/projects/${project}/epics?create=1`}>
             Create epic →
           </Link>

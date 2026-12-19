@@ -113,7 +113,9 @@ function SectionProjects({ section }: { section: Section }) {
       {projects.isError && <ErrorMessage error={projects.error} />}
       {projects.isSuccess && !active.length && (
         <Card className="p-5">
-          <p className="text-sm text-slate-600 dark:text-slate-300">Create or restore a project in All projects to get started.</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Create or restore a project in All projects to get started.
+          </p>
           <Link className="mt-3 inline-block font-semibold text-blue-700" to="/?section=projects">
             Go to All projects →
           </Link>
@@ -131,8 +133,12 @@ function SectionProjects({ section }: { section: Section }) {
                 className="flex items-center justify-between gap-4 rounded-lg p-5 hover:bg-blue-50 dark:hover:bg-slate-800"
               >
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">{project.key}</span>
-                  <span className="block break-words font-semibold text-slate-900 dark:text-slate-100">{project.name}</span>
+                  <span className="block text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+                    {project.key}
+                  </span>
+                  <span className="block break-words font-semibold text-slate-900 dark:text-slate-100">
+                    {project.name}
+                  </span>
                 </span>
                 <span className="shrink-0 text-sm font-medium text-blue-700" aria-hidden="true">
                   {choosing ? `Create ${item} →` : '→'}
@@ -219,7 +225,9 @@ function AllProjects() {
         </div>
       </div>
       {!compact && (
-        <p className="mt-4 line-clamp-2 min-h-10 text-sm text-slate-600 dark:text-slate-300">{project.description || 'No description.'}</p>
+        <p className="mt-4 line-clamp-2 min-h-10 text-sm text-slate-600 dark:text-slate-300">
+          {project.description || 'No description.'}
+        </p>
       )}
       <div>
         <ProjectMetrics id={project.id} />
@@ -313,7 +321,11 @@ function AllProjects() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <div className="flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900" role="group" aria-label="Project status">
+        <div
+          className="flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900"
+          role="group"
+          aria-label="Project status"
+        >
           {(['Active', 'Archived', 'All'] as const).map((label) => (
             <button
               key={label}
