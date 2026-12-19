@@ -156,3 +156,7 @@ Project interpretations, not instructor requirements. ✅ = kept as written, ⚠
 | Q14 | Archived requirements cannot be added to a sprint (422); archiving one already in a sprint keeps the membership, the board hides it (E10) — approved 2026-12-18 |
 | Q15 | An Active sprint's name, goal and dates can be edited; only Completed sprints are read-only — approved 2026-12-18                                               |
 | Q16 | Requirements can be removed from Planned and Active sprints; only the membership row is deleted, runs keep their sprint tag — approved 2026-12-18               |
+| Q17 | A run cannot start on an archived test case (422); unarchive it first (Q3) — approved 2026-12-17                                                                |
+| Q18 | A step can be recorded again while its run is in progress (the new result replaces the old); a finished run cannot be changed (422) — approved 2026-12-17       |
+| Q19 | A run can be completed only when every step is recorded (422); it can be aborted at any time while in progress — approved 2026-12-17                            |
+| Q20 | Recording a step, completing and aborting a run in an archived project → 422 (E17) — approved 2026-12-17                                                        |

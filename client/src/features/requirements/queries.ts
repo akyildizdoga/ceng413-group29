@@ -6,7 +6,6 @@ import {
   createRequirementSchema,
   requirementFilterSchema,
   requirementSchema,
-  STATUS_POLL_INTERVAL_MS,
   requirementWithStatusSchema,
   sprintSchema,
   updateRequirementSchema,
@@ -16,6 +15,7 @@ import {
   type UpdateRequirementInput,
 } from '@ripple/shared';
 import { apiGet, apiSend } from '../../api/http';
+import { useStatusQuery } from '../../api/useStatusQuery';
 import { invalidateProject, projectKey } from '../../api/queryKeys';
 
 const emptySchema = z.undefined();
@@ -33,8 +33,7 @@ function filterQuery(filter: RequirementFilter): string {
 }
 
 export function useRequirements(projectId: string, filter: RequirementFilter) {
-  return useQuery({
-    refetchInterval: STATUS_POLL_INTERVAL_MS,
+  return useStatusQuery({
     queryKey: [...projectKey(projectId), 'requirements', filter],
     queryFn: () =>
       apiGet(`/api/v1/projects/${projectId}/requirements${filterQuery(filter)}`, requirementWithStatusSchema.array()),
@@ -43,8 +42,7 @@ export function useRequirements(projectId: string, filter: RequirementFilter) {
 }
 
 export function useRequirement(projectId: string, requirementId: string) {
-  return useQuery({
-    refetchInterval: STATUS_POLL_INTERVAL_MS,
+  return useStatusQuery({
     queryKey: [...projectKey(projectId), 'requirements', requirementId],
     queryFn: () => apiGet(`/api/v1/requirements/${requirementId}`, requirementWithStatusSchema),
     enabled: Boolean(projectId && requirementId),
