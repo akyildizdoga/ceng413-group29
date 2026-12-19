@@ -27,7 +27,16 @@ server/src/
   modules/projects/         Project routes, service, repository and integration tests (Stream B)
   modules/epics/            Epic routes, service, repository and integration tests (Stream B)
   modules/requirements/     Requirement and criterion routes, service, repository and tests (Stream B)
-  modules/runs/status.service.ts  getTestStatuses / getRequirementStatuses (stream D; used by every stream)
+  modules/sprints/          Sprints, states and membership (stream A, FR-14 – FR-17): routes, service, integration tests
+  modules/runs/             Test runs (stream D, FR-18 – FR-21, FR-24):
+    runs.routes.ts            start a run, read a run, record a step, complete / abort; run history of a
+                              test case, a requirement or a sprint
+    runs.service.ts           startRun, recordStepResult, completeRun, abortRun, getRun, listTestCaseRuns,
+                              listRequirementRuns, listSprintRuns
+    runs.repository.ts        run reads with derived outcomes (listRuns, findRunDetail)
+    status.service.ts         getTestStatuses / getRequirementStatuses (used by every stream)
+    status.repository.ts      bulk status queries + pure builders that call shared/src/status
+    *.integration.test.ts     runs.start, runs.steps, runs.history, status.service (TEST_DATABASE_URL)
   test/helpers.ts           Test logger + TEST_DATABASE_URL guard
   test/db.ts                createTestDatabase(): throw-away migrated database on TEST_DATABASE_URL
   test/app.ts               createTestApp(db) for Supertest
@@ -47,6 +56,10 @@ client/src/
   features/projects/        ProjectsPage, ProjectSettingsPage, ProjectArchiveAction, queries and frontend tests (Stream B)
   features/epics/           EpicsPage, queries and frontend tests (Stream B)
   features/requirements/    RequirementsPage, RequirementDetailPage, queries and tests (Stream B)
+  features/sprints/         Sprint list, sprint page (state changes, edit, membership), add-requirement picker (A)
+    queries.ts                Shared sprint hooks for every stream (see "Sprint hooks" below)
+  features/runs/            Test runs (stream D): RunPage (record steps, complete / abort), StartRunButton,
+                            RunHistoryPanel (test case, requirement or sprint), OutcomeBadge, queries, tests
   components/ui/            Shared badges, error/loading/empty states and date formatting
   test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock
   test/setup.ts             Testing Library setup
@@ -55,3 +68,19 @@ client/src/
 Dockerfile                  Multi-stage image; runtime is non-root Node 24 Alpine on port 8080
 compose.yaml                Local Postgres for development (not used on VibeHub)
 ```
+
+## Sprint hooks for other streams
+
+Import from `client/src/features/sprints/queries.ts` (e.g. `import { useActiveSprint } from '../sprints/queries'` inside `client/src/features/<x>/`). Read sprints only through these, so every screen shares one cache entry and one request.
+
+| Export                                       | Returns                                                                                                  |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `useSprints(projectId)`                      | `useQuery` result with `Sprint[]` (`GET /projects/:projectId/sprints`)                                   |
+| `useActiveSprint(projectId, { enabled? })`   | the same query with `select: selectActiveSprint`: the Active sprint or `null`                            |
+| `sprintsQuery(projectId)`                    | `{ queryKey, queryFn }` for `useQuery`, `useStatusQuery` or prefetching                                  |
+| `selectActiveSprint(sprints)`                | pure: the Active sprint (at most one, E13) or `null`                                                     |
+| `sprintsKey(projectId)`                      | `['projects', projectId, 'sprints']` = `[...projectKey(projectId), 'sprints']` (the key B's filter uses) |
+| `sprintKey(projectId, sprintId)`             | `[...sprintsKey(projectId), sprintId]`                                                                   |
+| `sprintRequirementsKey(projectId, sprintId)` | `[...sprintKey(projectId, sprintId), 'requirements']`                                                    |
+
+After any write, call `invalidateProject(queryClient, projectId)` (`client/src/api/queryKeys.ts`); never invalidate sprint keys by hand (`docs/MODULES.md` § Live updates).

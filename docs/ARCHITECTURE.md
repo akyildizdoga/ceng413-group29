@@ -16,7 +16,7 @@ Startup: load config from env → create pg pool → listen on `PORT` (default 8
 
 State: none on container disk. All data lives in PostgreSQL via `DATABASE_URL` (tables: `DATA_MODEL.md`). Live updates (FR-23): the client polls every 5 s (`STATUS_POLL_INTERVAL_MS`) and refetches after its own changes — no extra component, works with any number of replicas. SSE is optional.
 
-## VibeHub snapshot (from `vibehub_get_context`, 2026-12-14)
+## VibeHub snapshot (from `vibehub_get_context` / `vibehub_get_status`, updated 2026-12-19)
 
 | Item          | Value                                                                                                                                                                                                      |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,7 +26,20 @@ State: none on container disk. All data lives in PostgreSQL via `DATABASE_URL` (
 | Replicas      | 1 desired (the app is written to run with more)                                                                                                                                                            |
 | Components    | PostgreSQL 16.6, linked → `DATABASE_URL`                                                                                                                                                                   |
 | Web           | Public at https://ripple-group29.okan-uni.atptech.services (Cloudflare in front); platform auth off; SSO and AI Gateway unavailable (instructor); HTTP→HTTPS redirect is an open question (`DECISIONS.md`) |
-| Deploy status | Running: release `20261214.1`, build of `main` at `150c1f4`, 1/1 ready                                                                                                                                     |
+| Deploy status | Running: release `20261219.1`, build of `main` at `72d70ca`, 1/1 ready (previous: `20261214.1` at `150c1f4`)                                                                                               |
+
+### Release `20261219.1` (deployed 2026-12-19)
+
+| Item              | Value                                                                                                                                                                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build             | `vibehub-build-60d5b94a-e3649d`, commit `72d70ca` (merge of PR #17)                                                                                                                                                                         |
+| Image             | `group-29-web:20261219.72d70ca.e9242c`, digest `sha256:8bcf1b70…4d2c`                                                                                                                                                                       |
+| Contents          | busybox CVE-2026-124747 fix; F-02 server scaffold and client shell; status service (D1); sprint API (A3); test run start (D2a-1); first data-model migration                                                                                |
+| Build scans       | Gate passed. Secret scan, SAST, dependency scan and image scan: 0 findings at high / critical (dependency scan: one medium advisory in dev-only `esbuild`, not in the image)                                                                |
+| Runtime checks    | Running image = approved image (same digest); 1/1 ready, 0 restarts; `/healthz` 200, `/readyz` 200, `/api/v1/meta` reports `database: up`; the public HTTPS URL serves the client shell                                                     |
+| Migration         | Checked **indirectly**: the server became ready (it reports ready only after migrations finish) and read-only API calls on the sprint, run and test-case paths answered `404 not found`, not `500`. Tables were not counted in the database |
+| Image sync / CVEs | Image sync warning resolved; VibeHub reports no high / critical findings for the running image                                                                                                                                              |
+| Rollback          | Redeploy `20261214.1`: the migration only adds tables, which the previous release ignores                                                                                                                                                   |
 
 ## Environment variables
 

@@ -1,0 +1,104 @@
+import { useState, type FormEvent } from 'react';
+import { createSprintSchema, type CreateSprintInput } from '@ripple/shared';
+import { Button } from '../../components/ui/Button';
+import { ErrorMessage } from '../../components/ui/ErrorMessage';
+
+// Create / edit form for a sprint (FR-14). Owner: stream A. Checks input with the shared contract
+// before sending; the server checks again and its errors are shown below the form.
+
+export type SprintFormValues = CreateSprintInput;
+
+const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
+type FieldErrors = Partial<Record<keyof SprintFormValues, string>>;
+
+export interface SprintFormProps {
+  label: string;
+  submitLabel: string;
+  initial?: SprintFormValues;
+  pending: boolean;
+  error: unknown;
+  onSubmit: (values: SprintFormValues) => void;
+  onCancel: () => void;
+}
+
+export function SprintForm({ label, submitLabel, initial, pending, error, onSubmit, onCancel }: SprintFormProps) {
+  const [name, setName] = useState(initial?.name ?? '');
+  const [goal, setGoal] = useState(initial?.goal ?? '');
+  const [startDate, setStartDate] = useState(initial?.startDate ?? '');
+  const [endDate, setEndDate] = useState(initial?.endDate ?? '');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const values = { name, goal, startDate, endDate };
+    const parsed = createSprintSchema.safeParse(values);
+    if (!parsed.success) {
+      const errors: FieldErrors = {};
+      for (const issue of parsed.error.issues) {
+        const field = issue.path[0] as keyof SprintFormValues | undefined;
+        if (field && !errors[field]) errors[field] = fieldMessage(field, values[field], issue.message);
+      }
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+    onSubmit(parsed.data);
+  };
+
+  return (
+    <form onSubmit={submit} aria-label={label} noValidate className="rounded-xl border border-slate-200 bg-white p-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+          Name
+          <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
+          <FieldError message={fieldErrors.name} />
+        </label>
+        <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+          Goal
+          <textarea className={inputClass} rows={2} value={goal} onChange={(e) => setGoal(e.target.value)} />
+          <FieldError message={fieldErrors.goal} />
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Start date
+          <input type="date" className={inputClass} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          <FieldError message={fieldErrors.startDate} />
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          End date
+          <input type="date" className={inputClass} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          <FieldError message={fieldErrors.endDate} />
+        </label>
+      </div>
+      {error ? (
+        <div className="mt-4">
+          <ErrorMessage error={error} />
+        </div>
+      ) : null}
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Saving…' : submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+const emptyMessages: Partial<Record<keyof SprintFormValues, string>> = {
+  name: 'Enter a name.',
+  startDate: 'Choose a start date.',
+  endDate: 'Choose an end date.',
+};
+
+/** Friendly text for empty fields and the date order; other contract messages are shown as they are. */
+function fieldMessage(field: keyof SprintFormValues, value: string, message: string): string {
+  if (!value.trim() && emptyMessages[field]) return emptyMessages[field];
+  if (field === 'endDate' && message.includes('before')) return 'The end date must not be before the start date.';
+  return message;
+}
+
+function FieldError({ message }: { message: string | undefined }) {
+  return message ? <span className="mt-1 block text-xs font-normal text-red-700">{message}</span> : null;
+}
