@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import type { RunOutcome, StepOutcome, StepResult } from '@ripple/shared';
+import type { StepOutcome, StepResult } from '@ripple/shared';
 import { useStatusQuery } from '../../api/useStatusQuery';
 import { Button } from '../../components/ui/Button';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
@@ -9,32 +9,12 @@ import { formatDateTime } from '../../components/ui/formatDateTime';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { PageShell } from '../../components/ui/PageShell';
 import { Panel } from '../../components/ui/Panel';
+import { OutcomeBadge } from './OutcomeBadge';
 import { afterRunWrite, finishRun, recordStep, runQuery, testCaseRunsQuery } from './queries';
 
 // Execute a test run (FR-18, FR-19). Owner: stream D.
 // The steps are the copies taken when the run started. While the run is in progress the page refreshes
 // every 5 s (useStatusQuery), so a second tester's results show up; a finished run is read-only (FR-24).
-
-const OUTCOME_LABELS: Record<RunOutcome, string> = {
-  in_progress: 'In progress',
-  passed: 'Passed',
-  failed: 'Failed',
-  aborted: 'Aborted',
-};
-const OUTCOME_TONES: Record<RunOutcome, string> = {
-  in_progress: 'bg-amber-50 text-amber-700',
-  passed: 'bg-emerald-50 text-emerald-700',
-  failed: 'bg-red-50 text-red-700',
-  aborted: 'bg-slate-100 text-slate-600',
-};
-
-function OutcomeBadge({ outcome }: { outcome: RunOutcome | StepOutcome }) {
-  return (
-    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${OUTCOME_TONES[outcome]}`}>
-      {OUTCOME_LABELS[outcome]}
-    </span>
-  );
-}
 
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
 

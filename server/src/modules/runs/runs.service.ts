@@ -1,8 +1,9 @@
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { RecordStepResultInput, StartRunInput, TestRun, TestRunDetail } from '@ripple/shared';
 import type { Db, DbOrTx, Tx } from '../../db/client.js';
 import { assertProjectWritable } from '../../db/helpers.js';
 import {
+  requirements,
   requirementTests,
   sprints,
   stepResults,
@@ -203,4 +204,29 @@ export async function listTestCaseRuns(db: DbOrTx, testCaseId: string): Promise<
   const [testCase] = await db.select({ id: testCases.id }).from(testCases).where(eq(testCases.id, testCaseId));
   if (!testCase) throw notFound('Test case');
   return listRuns(db, eq(testRuns.testCaseId, testCaseId));
+}
+
+/**
+ * Every run that counted for a requirement, newest first (GET /requirements/:requirementId/runs, FR-24).
+ * Uses the links copied when each run started (test_run_requirements, Q6), so a run stays in the history
+ * after its test is unlinked, and a test linked later does not bring in its older runs.
+ */
+export async function listRequirementRuns(db: DbOrTx, requirementId: string): Promise<TestRun[]> {
+  const [requirement] = await db
+    .select({ id: requirements.id })
+    .from(requirements)
+    .where(eq(requirements.id, requirementId));
+  if (!requirement) throw notFound('Requirement');
+  const runIds = db
+    .select({ id: testRunRequirements.runId })
+    .from(testRunRequirements)
+    .where(eq(testRunRequirements.requirementId, requirementId));
+  return listRuns(db, inArray(testRuns.id, runIds));
+}
+
+/** Every run tagged with a sprint, newest first (GET /sprints/:sprintId/runs, FR-24). 404 if the sprint is missing. */
+export async function listSprintRuns(db: DbOrTx, sprintId: string): Promise<TestRun[]> {
+  const [sprint] = await db.select({ id: sprints.id }).from(sprints).where(eq(sprints.id, sprintId));
+  if (!sprint) throw notFound('Sprint');
+  return listRuns(db, eq(testRuns.sprintId, sprintId));
 }

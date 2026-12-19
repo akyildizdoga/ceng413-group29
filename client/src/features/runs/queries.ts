@@ -19,7 +19,7 @@ export const runKey = (projectId: string, runId: string) => [...projectKey(proje
 export const testCaseRunsKey = (projectId: string, testCaseId: string) =>
   [...projectKey(projectId), 'test-cases', testCaseId, 'runs'] as const;
 
-const activeSprintKey = (projectId: string) => [...projectKey(projectId), 'runs', 'active-sprint'] as const;
+const projectSprintsKey = (projectId: string) => [...projectKey(projectId), 'runs', 'sprints'] as const;
 
 export function runQuery(projectId: string, runId: string) {
   return {
@@ -35,17 +35,36 @@ export function testCaseRunsQuery(projectId: string, testCaseId: string) {
   };
 }
 
+/** Where a run history comes from: exactly one of a test case, a requirement or a sprint (FR-24). */
+export type RunHistoryScope = { projectId: string; testCaseId?: string; requirementId?: string; sprintId?: string };
+
+/** Runs of a test case, of a requirement (links as at run start) or of a sprint, newest first. */
+export function runHistoryQuery({ projectId, testCaseId, requirementId, sprintId }: RunHistoryScope) {
+  if (testCaseId) return testCaseRunsQuery(projectId, testCaseId);
+  const [segment, id] = requirementId ? ['requirements', requirementId] : ['sprints', sprintId ?? ''];
+  return {
+    queryKey: [...projectKey(projectId), segment, id, 'runs'] as const,
+    queryFn: () => apiGet(`/api/v1/${segment}/${id}/runs`, testRunSchema.array()),
+  };
+}
+
 /**
- * The project's Active sprint, or null (a run may be tagged with it, Q7). Reads Stream A's sprint list
- * endpoint directly: no shared sprint-list hook exists yet; switch to it when Stream A adds one.
+ * The project's sprints: run tags show their names, and a new run may be tagged with the Active one (Q7).
+ * Reads Stream A's sprint list endpoint directly: no shared sprint-list hook exists yet; switch to it
+ * when Stream A adds one.
  */
+export function projectSprintsQuery(projectId: string) {
+  return {
+    queryKey: projectSprintsKey(projectId),
+    queryFn: () => apiGet(`/api/v1/projects/${projectId}/sprints`, sprintSchema.array()),
+  };
+}
+
+/** The project's Active sprint, or null. Shares the cached sprint list. */
 export function activeSprintQuery(projectId: string) {
   return {
-    queryKey: activeSprintKey(projectId),
-    queryFn: async (): Promise<Sprint | null> => {
-      const sprints = await apiGet(`/api/v1/projects/${projectId}/sprints`, sprintSchema.array());
-      return sprints.find((sprint) => sprint.state === 'active') ?? null;
-    },
+    ...projectSprintsQuery(projectId),
+    select: (sprints: Sprint[]) => sprints.find((sprint) => sprint.state === 'active') ?? null,
   };
 }
 

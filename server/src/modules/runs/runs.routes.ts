@@ -3,10 +3,21 @@ import { z } from 'zod';
 import { idSchema, recordStepResultSchema, startRunSchema } from '@ripple/shared';
 import type { AppDeps } from '../../app.js';
 import { parseBody, parseParams } from '../../http/validate.js';
-import { abortRun, completeRun, getRun, listTestCaseRuns, recordStepResult, startRun } from './runs.service.js';
+import {
+  abortRun,
+  completeRun,
+  getRun,
+  listRequirementRuns,
+  listSprintRuns,
+  listTestCaseRuns,
+  recordStepResult,
+  startRun,
+} from './runs.service.js';
 
 const testCaseParams = z.object({ testCaseId: idSchema });
 const runParams = z.object({ runId: idSchema });
+const requirementParams = z.object({ requirementId: idSchema });
+const sprintParams = z.object({ sprintId: idSchema });
 // Step positions are 1..n (INVARIANTS 24); at most 9 digits, so the number always fits the integer column.
 const stepParams = z.object({
   runId: idSchema,
@@ -59,6 +70,18 @@ export function runsRouter(deps: AppDeps): Router {
   router.get('/test-cases/:testCaseId/runs', async (req, res) => {
     const { testCaseId } = parseParams(testCaseParams, req.params);
     res.json(await listTestCaseRuns(deps.db, testCaseId));
+  });
+
+  // FR-24: runs that counted for a requirement (links as at run start), newest first.
+  router.get('/requirements/:requirementId/runs', async (req, res) => {
+    const { requirementId } = parseParams(requirementParams, req.params);
+    res.json(await listRequirementRuns(deps.db, requirementId));
+  });
+
+  // FR-24: runs tagged with a sprint, newest first.
+  router.get('/sprints/:sprintId/runs', async (req, res) => {
+    const { sprintId } = parseParams(sprintParams, req.params);
+    res.json(await listSprintRuns(deps.db, sprintId));
   });
 
   return router;
