@@ -71,22 +71,17 @@ describe('API', () => {
     expect(error.message).toBe('No API route for GET /api/v1/nope');
   });
 
-  // Feature routers other than Stream C are still empty: their paths must get the JSON 404.
-  it.each(['/api/v1/projects', '/api/v1/projects/1/epics', '/api/v1/requirements/1', '/api/v1/sprints/1/board'])(
-    'GET %s on an empty feature router returns the JSON 404',
-    async (path) => {
-      const res = await request(makeApp()).get(path);
-      expect(res.status).toBe(404);
-      expect(apiErrorSchema.parse(res.body).error.code).toBe('NOT_FOUND');
-    },
-  );
-
+  // Remaining empty feature router paths must get the JSON 404.
+  it.each(['/api/v1/sprints/1/board'])('GET %s on an empty feature router returns the JSON 404', async (path) => {
+    const res = await request(makeApp()).get(path);
+    expect(res.status).toBe(404);
+    expect(apiErrorSchema.parse(res.body).error.code).toBe('NOT_FOUND');
+  });
   it('GET /api/v1/test-cases/1 is handled by Stream C and returns parameter validation 400', async () => {
     const res = await request(makeApp()).get('/api/v1/test-cases/1');
     expect(res.status).toBe(400);
     expect(apiErrorSchema.parse(res.body).error.code).toBe('VALIDATION_ERROR');
   });
-
   // The runs router now has GET /runs/:runId (D2a-1): a malformed id is a validation error, not a 404.
   it('GET /api/v1/runs/1 returns 400 VALIDATION_ERROR (run id is not a UUID)', async () => {
     const res = await request(makeApp()).get('/api/v1/runs/1');
