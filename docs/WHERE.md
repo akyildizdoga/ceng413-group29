@@ -24,6 +24,8 @@ server/src/
   http/errors.ts            HttpError, notFound, ruleViolation; JSON 404 for /api; error handler (Postgres codes)
   http/validate.ts          parseBody / parseQuery / parseParams with the shared Zod schemas -> 400
   modules/<feature>/        One folder per feature: <feature>.routes.ts (mounted), service, tests
+  modules/projects/         Project routes, service, repository and integration tests (Stream B)
+  modules/epics/            Epic routes, service, repository and integration tests (Stream B)
   modules/runs/status.service.ts  getTestStatuses / getRequirementStatuses (stream D; used by every stream)
   test/helpers.ts           Test logger + TEST_DATABASE_URL guard
   test/db.ts                createTestDatabase(): throw-away migrated database on TEST_DATABASE_URL
@@ -40,6 +42,8 @@ client/src/
   api/queryKeys.ts          Project query keys and invalidation helpers
   api/useStatusQuery.ts     Five-second visible-tab status polling
   features/<feature>/       One folder per feature (same names as server modules)
+  features/projects/        ProjectsPage, ProjectSettingsPage, queries and frontend tests (Stream B)
+  features/epics/           EpicsPage, queries and frontend tests (Stream B)
   components/ui/            Shared badges, error/loading/empty states and date formatting
   test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock
   test/setup.ts             Testing Library setup

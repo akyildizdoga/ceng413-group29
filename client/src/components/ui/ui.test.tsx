@@ -31,6 +31,11 @@ describe('shared UI components', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Request failed');
   });
 
+  it('shows form validation strings', () => {
+    render(<ErrorMessage error="Invalid project" />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid project');
+  });
+
   it('formats timestamps in the local timezone', () => {
     expect(formatDateTime('2026-12-18T12:00:00Z')).not.toBe('');
   });

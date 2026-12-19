@@ -6,11 +6,24 @@ Invalid params, query or body → `400 VALIDATION_ERROR` with the Zod issues in 
 
 ## Implemented
 
-| Method | Path           | Purpose                                                  | Contract              |
-| ------ | -------------- | -------------------------------------------------------- | --------------------- |
-| GET    | `/healthz`     | Liveness probe                                           | `{ status: "ok" }`    |
-| GET    | `/readyz`      | Readiness probe (503 when starting, stopping or DB down) | `{ status, reason? }` |
-| GET    | `/api/v1/meta` | App name, version, database up/down                      | `appInfoSchema`       |
+| Method | Path                                      | Purpose                                                  | Contract              |
+| ------ | ----------------------------------------- | -------------------------------------------------------- | --------------------- |
+| GET    | `/healthz`                                | Liveness probe                                           | `{ status: "ok" }`    |
+| GET    | `/readyz`                                 | Readiness probe (503 when starting, stopping or DB down) | `{ status, reason? }` |
+| GET    | `/api/v1/meta`                            | App name, version, database up/down                      | `appInfoSchema`       |
+| GET    | `/api/v1/projects`                        | Projects, optionally including archived rows             | `projectSchema[]`     |
+| POST   | `/api/v1/projects`                        | Create a project                                         | `createProjectSchema` |
+| GET    | `/api/v1/projects/:projectId`             | One project                                              | `projectSchema`       |
+| PATCH  | `/api/v1/projects/:projectId`             | Edit project name/description                            | `updateProjectSchema` |
+| POST   | `/api/v1/projects/:projectId/archive`     | Archive a project                                        | `projectSchema`       |
+| POST   | `/api/v1/projects/:projectId/unarchive`   | Unarchive a project                                      | `projectSchema`       |
+| GET    | `/api/v1/projects/:projectId/epics`       | Epics, optionally including archived rows                | `epicSchema[]`        |
+| POST   | `/api/v1/projects/:projectId/epics`       | Create an epic                                           | `createEpicSchema`    |
+| GET    | `/api/v1/epics/:epicId`                   | One epic                                                 | `epicSchema`          |
+| PATCH  | `/api/v1/epics/:epicId`                   | Edit epic fields                                         | `updateEpicSchema`    |
+| POST   | `/api/v1/epics/:epicId/archive`           | Archive an epic                                          | `epicSchema`          |
+| POST   | `/api/v1/epics/:epicId/unarchive`         | Unarchive an epic                                        | `epicSchema`          |
+| PUT    | `/api/v1/projects/:projectId/epics/order` | Save the 1..n epic order                                 | `reorderSchema`       |
 
 ### Sprints (stream A, FR-14 – FR-17)
 
@@ -33,15 +46,14 @@ All under `/api/v1`. Writes in an archived project → `422` (E17). Rules: `serv
 
 All under `/api/v1`. No pagination, no optimistic concurrency (`docs/DATA_MODEL.md` § limitations). Archive / unarchive = `POST …/archive`, `POST …/unarchive`.
 
-| Stream | Area                 | Endpoints                                                                                                                                                                        | Input contracts                                                                 |
-| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| B      | Projects             | `GET` `POST /projects` · `GET` `PATCH /projects/:id` · archive / unarchive                                                                                                       | `createProjectSchema`, `updateProjectSchema`                                    |
-| B      | Epics                | `GET` `POST /projects/:pid/epics` · `GET` `PATCH /epics/:id` · archive / unarchive · `PUT /projects/:pid/epics/order`                                                            | `createEpicSchema`, `updateEpicSchema`, `reorderSchema`                         |
-| B      | Requirements         | `GET /projects/:pid/requirements?epicId&status&priority&sprintId&q&includeArchived` · `POST /projects/:pid/requirements` · `GET` `PATCH /requirements/:id` · archive / unarchive | `requirementFilterSchema`, `createRequirementSchema`, `updateRequirementSchema` |
-| B      | Acceptance criteria  | `GET` `POST /requirements/:id/criteria` · `PATCH` `DELETE /criteria/:id` · `PUT /requirements/:id/criteria/order`                                                                | `acceptanceCriterionInputSchema`, `reorderSchema`                               |
-| C      | Links / traceability | `GET /requirements/:id/tests` · `PUT` `DELETE /requirements/:id/tests/:testCaseId` · `GET /requirements/:id/trace`                                                               | —                                                                               |
-| C      | Test cases           | `GET` `POST /projects/:pid/test-cases` · `GET` `PATCH /test-cases/:id` · archive / unarchive · `POST /test-cases/:id/copy`                                                       | `createTestCaseSchema`, `updateTestCaseSchema`, `copyTestCaseSchema`            |
-| C      | Steps                | `GET` `POST /test-cases/:id/steps` · `PATCH` `DELETE /steps/:id` · `PUT /test-cases/:id/steps/order`                                                                             | `createTestStepSchema`, `updateTestStepSchema`, `reorderSchema`                 |
-| A      | Board                | `GET /sprints/:id/board`                                                                                                                                                         | response `sprintBoardSchema`                                                    |
-| D      | Runs                 | `POST /test-cases/:id/runs` · `GET /runs/:id` · `PUT /runs/:id/steps/:position` · `POST /runs/:id/complete` · `POST /runs/:id/abort`                                             | `startRunSchema`, `recordStepResultSchema`; response `testRunDetailSchema`      |
-| D      | History              | `GET /test-cases/:id/runs` · `GET /requirements/:id/runs` · `GET /sprints/:id/runs`                                                                                              | response `testRunSchema[]`                                                      |
+| Stream | Area                 | Endpoints                                                                                                                                                                              | Input contracts                                                                 |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| B      | Requirements         | `GET /projects/:pid/requirements?epicId&status&priority&sprintId&q&includeArchived` · `POST /projects/:pid/requirements` · `GET` `PATCH /requirements/:id` · archive / unarchive       | `requirementFilterSchema`, `createRequirementSchema`, `updateRequirementSchema` |
+| B      | Acceptance criteria  | `GET` `POST /requirements/:id/criteria` · `PATCH` `DELETE /criteria/:id` · `PUT /requirements/:id/criteria/order`                                                                      | `acceptanceCriterionInputSchema`, `reorderSchema`                               |
+| C      | Links / traceability | `GET /requirements/:id/tests` · `PUT` `DELETE /requirements/:id/tests/:testCaseId` · `GET /requirements/:id/trace`                                                                     | —                                                                               |
+| C      | Test cases           | `GET` `POST /projects/:pid/test-cases` · `GET` `PATCH /test-cases/:id` · archive / unarchive · `POST /test-cases/:id/copy`                                                             | `createTestCaseSchema`, `updateTestCaseSchema`, `copyTestCaseSchema`            |
+| C      | Steps                | `GET` `POST /test-cases/:id/steps` · `PATCH` `DELETE /steps/:id` · `PUT /test-cases/:id/steps/order`                                                                                   | `createTestStepSchema`, `updateTestStepSchema`, `reorderSchema`                 |
+| A      | Sprints              | `GET` `POST /projects/:pid/sprints` · `GET` `PATCH` `DELETE /sprints/:id` · `POST /sprints/:id/start` · `POST /sprints/:id/complete` · `PUT` `DELETE /sprints/:id/requirements/:reqId` | `createSprintSchema`, `updateSprintSchema`                                      |
+| A      | Board                | `GET /sprints/:id/board`                                                                                                                                                               | response `sprintBoardSchema`                                                    |
+| D      | Runs                 | `POST /test-cases/:id/runs` · `GET /runs/:id` · `PUT /runs/:id/steps/:position` · `POST /runs/:id/complete` · `POST /runs/:id/abort`                                                   | `startRunSchema`, `recordStepResultSchema`; response `testRunDetailSchema`      |
+| D      | History              | `GET /test-cases/:id/runs` · `GET /requirements/:id/runs` · `GET /sprints/:id/runs`                                                                                                    | response `testRunSchema[]`                                                      |
