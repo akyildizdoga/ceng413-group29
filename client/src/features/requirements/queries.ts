@@ -8,6 +8,7 @@ import {
   requirementSchema,
   requirementWithStatusSchema,
   sprintSchema,
+  testCaseWithStatusSchema,
   updateRequirementSchema,
   type AcceptanceCriterionInput,
   type CreateRequirementInput,
@@ -41,6 +42,15 @@ export function requirementsQuery(projectId: string, filter: RequirementFilter) 
   };
 }
 
+export function linkedTestCountQuery(projectId: string, requirementId: string) {
+  return {
+    queryKey: [...projectKey(projectId), 'requirements', requirementId, 'linked-test-count'],
+    queryFn: async () =>
+      (await apiGet(`/api/v1/requirements/${requirementId}/tests`, testCaseWithStatusSchema.array())).length,
+    staleTime: 30_000,
+  };
+}
+
 export function useRequirements(projectId: string, filter: RequirementFilter) {
   return useStatusQuery(requirementsQuery(projectId, filter));
 }
@@ -63,6 +73,23 @@ export function sprintsQuery(projectId: string) {
 
 export function useSprintsForFilter(projectId: string) {
   return useQuery(sprintsQuery(projectId));
+}
+
+export function useAssignSprint(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sprintId, requirementId }: { sprintId: string; requirementId: string }) =>
+      apiSend('PUT', `/api/v1/sprints/${sprintId}/requirements/${requirementId}`, undefined, emptySchema),
+    onSuccess: () => invalidateProject(client, projectId),
+  });
+}
+
+export function sprintMembersQuery(projectId: string, sprintId: string) {
+  return {
+    queryKey: [...projectKey(projectId), 'sprints', sprintId, 'requirements'],
+    queryFn: () => apiGet(`/api/v1/sprints/${sprintId}/requirements`, requirementWithStatusSchema.array()),
+    staleTime: 30000,
+  };
 }
 
 export function useCreateRequirement(projectId: string) {

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, useSearchParams, type RouteObject } from 'react-router';
 import { AppLayout } from './AppLayout';
 import { NotFoundPage } from './NotFoundPage';
 import { useSelectedSection } from './projectSections';
@@ -12,6 +12,12 @@ import { TestCasesPage } from '../features/test-cases/TestCasesPage';
 
 const ProjectsPage = lazy(async () => ({ default: (await import('../features/projects/ProjectsPage')).ProjectsPage }));
 const EpicsPage = lazy(async () => ({ default: (await import('../features/epics/EpicsPage')).EpicsPage }));
+const WorkspaceEpicsPage = lazy(async () => ({
+  default: (await import('../features/epics/WorkspaceEpicsPage')).WorkspaceEpicsPage,
+}));
+const WorkspaceRequirementsPage = lazy(async () => ({
+  default: (await import('../features/requirements/WorkspaceRequirementsPage')).WorkspaceRequirementsPage,
+}));
 const RequirementDetailPage = lazy(async () => ({
   default: (await import('../features/requirements/RequirementDetailPage')).RequirementDetailPage,
 }));
@@ -28,7 +34,11 @@ const ProjectDashboardPage = lazy(async () => ({
 
 function WorkspacePage() {
   const section = useSelectedSection();
-  return section?.id === 'dashboard' ? <ProjectDashboardPage /> : <ProjectsPage />;
+  const [params] = useSearchParams();
+  if (section?.id === 'epics') return <WorkspaceEpicsPage />;
+  if (section?.id === 'requirements') return <WorkspaceRequirementsPage />;
+  if (params.get('section') === 'projects') return <ProjectsPage />;
+  return !section || section.id === 'dashboard' ? <ProjectDashboardPage /> : <ProjectsPage />;
 }
 
 export const appRouteObjects: RouteObject[] = [
@@ -37,6 +47,7 @@ export const appRouteObjects: RouteObject[] = [
     element: <AppLayout />,
     children: [
       { index: true, element: <WorkspacePage /> },
+      { path: 'projects', element: <Navigate to="/" replace /> },
       { path: 'projects/:projectId', element: <ProjectDashboardPage /> },
       { path: 'projects/:projectId/settings', element: <ProjectSettingsPage /> },
       { path: 'projects/:projectId/epics', element: <EpicsPage /> },

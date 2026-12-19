@@ -48,8 +48,9 @@ client/src/
   features/<feature>/       One folder per feature (same names as server modules)
   features/dashboard/       Project and workspace overview, RequirementStatusCard and tests
   features/projects/        ProjectsPage, ProjectSettingsPage, ProjectArchiveAction, ProjectMetrics, queries and frontend tests (Stream B)
-  features/epics/           EpicsPage, queries and frontend tests (Stream B)
-  features/requirements/    RequirementsPage, RequirementDetailPage, RequirementTable, queries and tests (Stream B)
+  features/epics/           EpicsPage, EpicOverview, queries and frontend tests (Stream B)
+  features/requirements/    WorkspaceRequirementsPage, RequirementsPage, RequirementDetailPage, RequirementTable,
+                            RequirementFilters, queries and tests (Stream B)
   components/ui/            Dialog, Notifications, SettingsIcon, ViewSwitcher and useReorder
                             Shared badges, CountedField, error/loading/empty states and date formatting
   test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock

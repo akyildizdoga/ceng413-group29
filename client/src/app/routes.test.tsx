@@ -8,7 +8,9 @@ import { appRouteObjects } from './routes';
 
 describe('application routes', () => {
   it.each([
-    ['/', 'Projects'],
+    ['/', 'Ripple Platform overview'],
+    ['/projects', 'Ripple Platform overview'],
+    ['/?section=projects', 'Projects'],
     ['/projects/p1', 'Ripple Platform overview'],
     ['/projects/p1/settings', 'Project settings'],
     ['/projects/p1/epics', 'Epics'],

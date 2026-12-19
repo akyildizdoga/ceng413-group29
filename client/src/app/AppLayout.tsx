@@ -6,7 +6,7 @@ import { LoadingState } from '../components/ui/LoadingState';
 import { Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { APP_NAME, appInfoSchema } from '@ripple/shared';
-import { Link, NavLink, Outlet, useParams } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { apiGet } from '../api/http';
 import { Button } from '../components/ui/Button';
 
@@ -146,13 +146,16 @@ function navStyle(active: boolean) {
 
 function ProjectNavigation({ onNavigate }: { onNavigate: () => void }) {
   const { projectId } = useParams();
+  const location = useLocation();
   const selected = useSelectedSection();
+  const allProjects = new URLSearchParams(location.search).get('section') === 'projects';
+  const workspaceDashboard = !projectId && !selected && !allProjects;
   return (
     <>
       <Link
-        to="/"
-        className={navStyle(!projectId && !selected)}
-        aria-current={!projectId && !selected ? 'page' : undefined}
+        to="/?section=projects"
+        className={navStyle(allProjects)}
+        aria-current={allProjects ? 'page' : undefined}
         onClick={onNavigate}
       >
         <ProjectsIcon />
@@ -188,8 +191,10 @@ function ProjectNavigation({ onNavigate }: { onNavigate: () => void }) {
                   <Link
                     key={id}
                     to={'/?section=' + id}
-                    aria-current={selected?.id === id ? 'page' : undefined}
-                    className={navStyle(selected?.id === id)}
+                    aria-current={
+                      selected?.id === id || (workspaceDashboard && id === 'dashboard') ? 'page' : undefined
+                    }
+                    className={navStyle(selected?.id === id || (workspaceDashboard && id === 'dashboard'))}
                     onClick={onNavigate}
                   >
                     {content}

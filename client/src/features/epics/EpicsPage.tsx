@@ -1,16 +1,11 @@
+import { EpicFilters, epicRows, initialEpicFilters } from './EpicOverview';
+import { useProject } from '../projects/queries';
 import { useReorder } from '../../components/ui/useReorder';
 import { useRequirements } from '../requirements/queries';
 import { Dialog, useConfirmation } from '../../components/ui/Dialog';
-import { useMemo, useState, type FormEvent } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
-import {
-  TEXT_MAX,
-  TITLE_MAX,
-  reorderSchema,
-  type Epic,
-  type Priority,
-  type RequirementWithStatus,
-} from '@ripple/shared';
+import { useState, type FormEvent } from 'react';
+import { useParams, useSearchParams } from 'react-router';
+import { TEXT_MAX, TITLE_MAX, reorderSchema, type Epic, type Priority } from '@ripple/shared';
 import { useCreateForm } from '../../app/projectSections';
 import { CountedField } from '../../components/ui/CountedField';
 import { Button } from '../../components/ui/Button';
@@ -19,8 +14,6 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { PageShell } from '../../components/ui/PageShell';
-import { PriorityBadge } from '../../components/ui/PriorityBadge';
-import { formatDateTime } from '../../components/ui/formatDateTime';
 import {
   epicInputSchemas,
   useArchiveEpic,
@@ -38,8 +31,7 @@ export function EpicsPage() {
   const [params, setParams] = useSearchParams();
   const selectedEpic = params.get('epic');
   const requirements = useRequirements(id, { includeArchived: false });
-  const [includeArchived, setIncludeArchived] = useState(false);
-  const [priorityFilter, setPriorityFilter] = useState<'all' | Priority>('all');
+  const [filters, setFilters] = useState({ ...initialEpicFilters, includeArchived: params.get('archived') === '1' });
   const [showCreate, setShowCreate] = useCreateForm();
   const [createForm, setCreateForm] = useState({
     title: '',
@@ -61,24 +53,20 @@ export function EpicsPage() {
   const unarchiveEpic = useUnarchiveEpic(id);
   const reorderEpics = useReorderEpics(id);
 
-  const visibleEpics = useMemo(() => {
-    const epics = epicsQuery.data ?? [];
-    return epics
-      .filter((epic) => !selectedEpic || selectedEpic === epic.id)
-      .filter((epic) => includeArchived || !epic.archivedAt)
-      .filter((epic) => priorityFilter === 'all' || epic.priority === priorityFilter)
-      .sort((a, b) => a.position - b.position);
-  }, [epicsQuery.data, priorityFilter, includeArchived, selectedEpic]);
-
-  const byEpic = useMemo(() => {
-    const groups = new Map<string, RequirementWithStatus[]>();
-    for (const requirement of requirements.data ?? []) {
-      const group = groups.get(requirement.epicId) ?? [];
-      group.push(requirement);
-      groups.set(requirement.epicId, group);
-    }
-    return groups;
-  }, [requirements.data]);
+  const project = useProject(id);
+  const rows = epicRows(epicsQuery.data ?? [], requirements.isSuccess ? requirements.data : undefined, filters).filter(
+    (row) => !selectedEpic || row.epic.id === selectedEpic,
+  );
+  const context = project.data && (
+    <div className="mb-4 rounded-xl bg-slate-50 p-3 text-sm">
+      <p className="font-semibold">
+        {project.data.key} · {project.data.name}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">
+        Verification starts open and completes when all active requirements are verified.
+      </p>
+    </div>
+  );
 
   const submitCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -90,7 +78,8 @@ export function EpicsPage() {
     setFormError('');
     createEpic.mutate(parsed.data, {
       onSuccess: () => {
-        setShowCreate(false);
+        setParams({});
+        setFilters(initialEpicFilters);
         setCreateForm({ title: '', description: '', priority: 'medium' });
       },
     });
@@ -125,7 +114,7 @@ export function EpicsPage() {
 
   const order = useReorder(
     (epicsQuery.data ?? []).map((e) => e.id),
-    visibleEpics.map((e) => e.id),
+    rows.map(({ epic }) => epic.id),
     reorderEpics.isPending,
     (ids) => {
       const parsed = reorderSchema.safeParse({ ids });
@@ -137,29 +126,20 @@ export function EpicsPage() {
   return (
     <PageShell
       title="Epics"
-      subtitle="Organize work into epics, set priorities and adjust their order."
+      subtitle="Plan priorities and track verification across each epic’s requirements."
       action={<Button onClick={() => setShowCreate(!showCreate)}>{showCreate ? 'Cancel' : '+ Create epic'}</Button>}
     >
       {showCreate && (
-        <Dialog
-          title="Create epic"
-          busy={createEpic.isPending}
-          onClose={() => {
-            setFormError('');
-            setShowCreate(false);
-          }}
-        >
+        <Card className="mb-5 p-5 sm:p-6">
           <form onSubmit={submitCreate}>
+            <h2 className="mb-5 text-lg font-semibold">Add New Epic</h2>
             <div className="grid gap-4 md:grid-cols-2">
-              <CountedField
-                label="Title"
-                className="text-sm font-semibold text-slate-700"
-                maxLength={TITLE_MAX}
-                value={createForm.title}
-                onChange={(event) => setCreateForm((current) => ({ ...current, title: event.target.value }))}
-
-                required
-              />
+              <div className="min-w-0 text-sm font-semibold text-slate-700">
+                Project <span aria-hidden="true">*</span>
+                <div className="mt-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-normal dark:border-slate-700 dark:bg-slate-950">
+                  {project.data ? `${project.data.key} — ${project.data.name}` : 'Loading project…'}
+                </div>
+              </div>
               <label className="text-sm font-semibold text-slate-700">
                 Priority
                 <select
@@ -176,6 +156,14 @@ export function EpicsPage() {
                 </select>
               </label>
               <CountedField
+                label="Title"
+                className="text-sm font-semibold text-slate-700 md:col-span-2"
+                maxLength={TITLE_MAX}
+                value={createForm.title}
+                onChange={(event) => setCreateForm((current) => ({ ...current, title: event.target.value }))}
+                required
+              />
+              <CountedField
                 label="Description"
                 className="text-sm font-semibold text-slate-700 md:col-span-2"
                 maxLength={TEXT_MAX}
@@ -187,149 +175,145 @@ export function EpicsPage() {
             </div>
             {formError && <ErrorMessage error={formError} />}
             {createEpic.error && <ErrorMessage error={createEpic.error} />}
-            <Button type="submit" className="mt-4" disabled={createEpic.isPending}>
-              {createEpic.isPending ? 'Creating…' : 'Create epic'}
+            <Button type="submit" className="mt-4" disabled={createEpic.isPending || project.isLoading}>
+              {createEpic.isPending ? 'Saving…' : 'Save Epic'}
             </Button>
           </form>
-        </Dialog>
+        </Card>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <label className="text-sm font-semibold text-slate-700">
-          Priority
-          <select
-            value={priorityFilter}
-            onChange={(event) => setPriorityFilter(event.target.value as 'all' | Priority)}
-            className="ml-2 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="all">All priorities</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input
-            type="checkbox"
-            checked={includeArchived}
-            onChange={(event) => setIncludeArchived(event.target.checked)}
-          />
-          Include archived
-        </label>
-      </div>
-
-      {selectedEpic && (
-        <Button variant="ghost" onClick={() => setParams({})}>
-          Show all epics
-        </Button>
-      )}
+      <EpicFilters value={filters} change={setFilters} />
       {requirements.isError && <p className="mb-4 text-sm text-amber-700">Requirement progress is unavailable.</p>}
-      {epicsQuery.isLoading && <LoadingState label="Loading epics…" />}
+      {(epicsQuery.isLoading || (filters.progress && requirements.isPending)) && (
+        <LoadingState label="Loading epics…" />
+      )}
       {epicsQuery.isError && <ErrorMessage error={epicsQuery.error} />}
-      {epicsQuery.data && visibleEpics.length === 0 && (
-        <EmptyState title="No epics loaded" description="Create an epic to begin." />
+      {epicsQuery.data && (!filters.progress || requirements.isSuccess) && rows.length === 0 && (
+        <EmptyState
+          title={epicsQuery.data.length ? 'No matching epics' : 'No epics loaded'}
+          description={epicsQuery.data.length ? 'Clear filters or include archived epics.' : 'Create an epic to begin.'}
+        />
       )}
 
-      <div className="space-y-3">
-        {visibleEpics.map((epic, index) => {
-          const children = byEpic.get(epic.id) ?? [];
-          const verified = children.filter((item) => item.status === 'verified').length;
-          return (
-            <Card key={epic.id} {...order.row(epic.id)} className="p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      {...order.handle(epic.id)}
-                      className="rounded bg-slate-100 px-1.5 text-slate-500"
-                      aria-hidden="true"
+      {rows.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 px-5 pb-3 pt-5">
+            <h2 className="text-base font-semibold">Epic List</h2>
+            <span
+              className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700"
+              aria-live="polite"
+            >
+              {rows.length}
+            </span>
+            {selectedEpic && (
+              <Button
+                variant="ghost"
+                className="ml-auto"
+                onClick={() => {
+                  setParams({});
+                  setFilters(initialEpicFilters);
+                }}
+              >
+                Show all epics
+              </Button>
+            )}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950">
+                <tr>
+                  <th scope="col" className="w-32 px-4 py-3 font-semibold">
+                    Project
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Title
+                  </th>
+                  <th scope="col" className="w-28 px-4 py-3 font-semibold">
+                    Priority
+                  </th>
+                  <th scope="col" className="w-40 px-4 py-3 font-semibold">
+                    Verification
+                  </th>
+                  <th scope="col" className="w-32 px-4 py-3 font-semibold">
+                    Created
+                  </th>
+                  <th scope="col" className="w-52 px-4 py-3 font-semibold">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {rows.map((row) => {
+                  const { epic, progress } = row;
+                  return (
+                    <tr
+                      key={epic.id}
+                      {...order.row(epic.id)}
+                      className="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
                     >
-                      ⠿
-                    </span>
-                    <p className="text-xs font-semibold text-blue-700">{epic.key}</p>
-                  </div>
-                  <h2 className="mt-1 font-semibold text-slate-900">{epic.title}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{epic.description || 'No description.'}</p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <PriorityBadge priority={epic.priority} />
-                    {epic.archivedAt && (
-                      <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
-                        Archived
-                      </span>
-                    )}
-                    <span className="text-xs text-slate-400">Updated {formatDateTime(epic.updatedAt)}</span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    title="Move up"
-                    disabled={reorderEpics.isPending || index === 0}
-                    onClick={() => order.step(epic.id, -1)}
-                  >
-                    ↑
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    title="Move down"
-                    disabled={reorderEpics.isPending || index === visibleEpics.length - 1}
-                    onClick={() => order.step(epic.id, 1)}
-                  >
-                    ↓
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => startEdit(epic)}>
-                    Edit
-                  </Button>
-                  <Button
-                    variant={epic.archivedAt ? 'secondary' : 'danger'}
-                    size="sm"
-                    onClick={() => toggleArchive(epic)}
-                  >
-                    {epic.archivedAt ? 'Unarchive' : 'Archive'}
-                  </Button>
-                </div>
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 text-sm">
-                {requirements.isSuccess && (
-                  <details className="min-w-0 flex-1" open={selectedEpic === epic.id}>
-                    <summary className="text-sm font-medium text-slate-600">
-                      {children.length} {children.length === 1 ? 'requirement' : 'requirements'} · {verified} verified
-                    </summary>
-                    {children.map((r) => (
-                      <Link
-                        key={r.id}
-                        to={`/projects/${id}/requirements/${r.id}`}
-                        className="mt-2 block break-words text-blue-700 hover:underline"
-                      >
-                        {r.key} · {r.title}
-                      </Link>
-                    ))}
-                  </details>
-                )}
-                {!epic.archivedAt && (
-                  <Link
-                    className="ml-auto text-sm font-semibold text-blue-700"
-                    to={`/projects/${id}/requirements?create=1&epic=${epic.id}`}
-                  >
-                    + Add requirement
-                  </Link>
-                )}
-              </div>
-              {children.length > 0 && (
-                <progress
-                  aria-label="Verified requirements"
-                  value={verified}
-                  max={children.length}
-                  className="mt-3 h-1.5 w-full accent-emerald-500"
-                />
-              )}
-            </Card>
-          );
-        })}
-      </div>
+                      <td className="px-4 py-4">
+                        <div className="font-medium text-slate-700 dark:text-slate-200">{project.data?.key ?? '…'}</div>
+                        {project.data?.name && <div className="mt-1 text-xs text-slate-500">{project.data.name}</div>}
+                      </td>
+                      <td className="max-w-xl px-4 py-4">
+                        <div className="flex items-start gap-2">
+                          <span
+                            {...order.handle(epic.id)}
+                            className="mt-0.5 shrink-0 rounded px-1 text-slate-400"
+                            aria-label={`Reorder ${epic.key}`}
+                          >
+                            ⠿
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100">{epic.title}</div>
+                            <div className="mt-1 text-xs font-medium text-blue-700">{epic.key}</div>
+                            {epic.description && (
+                              <p className="mt-1 line-clamp-2 text-xs font-normal text-slate-500">{epic.description}</p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${epic.priority === 'critical' || epic.priority === 'high' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}
+                        >
+                          {epic.priority.charAt(0).toUpperCase() + epic.priority.slice(1)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${epic.archivedAt ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : progress === 'Completed' ? 'bg-emerald-50 text-emerald-700' : progress === 'In progress' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}
+                        >
+                          {epic.archivedAt ? 'Archived' : (progress ?? 'Loading')}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-slate-500">
+                        <time dateTime={epic.createdAt}>
+                          {new Date(epic.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}
+                        </time>
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex flex-wrap gap-2">
+                          <Button variant="secondary" size="sm" onClick={() => startEdit(epic)}>
+                            Edit
+                          </Button>
+                          <Button
+                            variant={epic.archivedAt ? 'secondary' : 'danger'}
+                            size="sm"
+                            onClick={() => toggleArchive(epic)}
+                          >
+                            {epic.archivedAt ? 'Restore' : 'Archive'}
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {editing && (
         <Dialog
@@ -341,6 +325,7 @@ export function EpicsPage() {
           }}
         >
           <form onSubmit={submitEdit}>
+            {context}
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <CountedField
                 label="Title"

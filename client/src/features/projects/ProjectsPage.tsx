@@ -1,14 +1,16 @@
 import { SettingsIcon } from '../../components/ui/SettingsIcon';
-import { useQuery } from '@tanstack/react-query';
-import { useEpics } from '../epics/queries';
-import { requirementsQuery } from '../requirements/queries';
+import { useQueries } from '@tanstack/react-query';
+import { epicsQuery } from '../epics/queries';
+import { RequirementFilters, filterLinks, type LibraryFilters } from '../requirements/RequirementFilters';
+import { RequirementTable } from '../requirements/RequirementTable';
+import { useRequirements, useSprintsForFilter } from '../requirements/queries';
 import { ProjectMetrics } from './ProjectMetrics';
 import { ViewSwitcher } from '../../components/ui/ViewSwitcher';
 import { Dialog } from '../../components/ui/Dialog';
 import { useState, type FormEvent } from 'react';
 import { projectPath, useSelectedSection } from '../../app/projectSections';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { NAME_MAX, TEXT_MAX, type Project } from '@ripple/shared';
+import { NAME_MAX, TEXT_MAX, type Project, type Epic } from '@ripple/shared';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { CountedField } from '../../components/ui/CountedField';
 import { Button } from '../../components/ui/Button';
@@ -22,32 +24,43 @@ import { projectInputSchemas, useCreateProject, useProjects } from './queries';
 
 type Section = NonNullable<ReturnType<typeof useSelectedSection>>;
 
-function ProjectRecords({ projectId, item }: { projectId: string; item: 'epic' | 'requirement' }) {
-  const epics = useEpics(item === 'epic' ? projectId : '', false);
-  const requirements = useQuery(requirementsQuery(item === 'requirement' ? projectId : '', { includeArchived: false }));
-  const records = item === 'epic' ? epics : requirements;
-  if (records.isError) return <ErrorMessage error={records.error} />;
-  if (!records.data) return <LoadingState label={`Loading ${item}s…`} />;
-  if (!records.data.length) return <p className="px-5 pb-4 text-sm text-slate-500">No active {item}s.</p>;
+function ProjectRequirements({
+  projectId,
+  projectName,
+  projectKey,
+  filters,
+  epics,
+}: {
+  projectId: string;
+  projectName: string;
+  projectKey: string;
+  filters: LibraryFilters;
+  epics: Epic[];
+}) {
+  const { linked, ...query } = filters;
+  const requirements = useRequirements(projectId, query);
+  const sprints = useSprintsForFilter(projectId);
+  if (requirements.isError) return <ErrorMessage error={requirements.error} />;
+  if (!requirements.data) return <LoadingState label="Loading requirements…" />;
+  const rows = filterLinks(requirements.data, linked);
+  if (!rows.length)
+    return (
+      <p className="px-5 pb-4 text-sm text-slate-500">
+        {Object.values(filters).some(Boolean) ? 'No requirements match.' : 'No active requirements.'}
+      </p>
+    );
   return (
-    <ul className="divide-y divide-slate-100 px-5 pb-3">
-      {records.data.map((row) => (
-        <li key={row.id}>
-          <Link
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-3 text-sm hover:bg-blue-50"
-            to={
-              item === 'epic'
-                ? projectPath(projectId, 'epics') + '?epic=' + row.id
-                : projectPath(projectId, 'requirements') + '/' + row.id
-            }
-          >
-            <span className="text-xs font-semibold text-blue-700">{row.key}</span>
-            <span className="min-w-0 flex-[1_1_12rem] break-words font-medium">{row.title}</span>
-            <span className="text-xs capitalize text-slate-500">{row.priority} priority</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      {sprints.isError && <ErrorMessage error={sprints.error} />}
+      <RequirementTable
+        projectId={projectId}
+        projectName={projectName}
+        projectKey={projectKey}
+        items={rows}
+        epics={epics}
+        sprints={sprints.data ?? []}
+      />
+    </>
   );
 }
 
@@ -58,6 +71,12 @@ function SectionProjects({ section }: { section: Section }) {
   const [choosing, setChoosing] = useState(params.get('create') === '1');
   const item = section.id === 'epics' ? 'epic' : section.id === 'requirements' ? 'requirement' : null;
   const active = projects.data ?? [];
+  const [filters, setFilters] = useState<LibraryFilters>({ includeArchived: false });
+  const library = item === 'requirement' && !choosing;
+  const epicQueries = useQueries({ queries: library ? active.map((p) => epicsQuery(p.id, false)) : [] });
+  const epics = epicQueries.flatMap((q) => q.data ?? []);
+  const selectedEpic = library ? epics.find((e) => e.id === filters.epicId) : undefined;
+  const visible = selectedEpic ? active.filter((p) => p.id === selectedEpic.projectId) : active;
   const destination = (id: string, create: boolean) => projectPath(id, section.id) + (create ? '?create=1' : '');
 
   function startCreation() {
@@ -77,7 +96,9 @@ function SectionProjects({ section }: { section: Section }) {
         choosing
           ? `Choose a project for the new ${item}.`
           : item
-            ? `Active ${item}s grouped by project.`
+            ? item === 'epic'
+              ? 'Choose a project to open its epics.'
+              : `Active ${item}s grouped by project.`
             : `Choose a project to open ${section.label}.`
       }
       action={
@@ -93,14 +114,16 @@ function SectionProjects({ section }: { section: Section }) {
       {projects.isSuccess && !active.length && (
         <Card className="p-5">
           <p className="text-sm text-slate-600">Create or restore a project in All projects to get started.</p>
-          <Link className="mt-3 inline-block font-semibold text-blue-700" to="/">
+          <Link className="mt-3 inline-block font-semibold text-blue-700" to="/?section=projects">
             Go to All projects →
           </Link>
         </Card>
       )}
+      {library && active.length > 0 && <RequirementFilters filters={filters} change={setFilters} epics={epics} />}
+      {epicQueries.map((q, i) => q.isError && <ErrorMessage key={active[i]!.id} error={q.error} />)}
       {active.length > 0 && (
         <Card className="divide-y divide-slate-100">
-          {active.map((project) => (
+          {visible.map((project) => (
             <div key={project.id}>
               <Link
                 aria-label={project.name}
@@ -111,11 +134,19 @@ function SectionProjects({ section }: { section: Section }) {
                   <span className="block text-xs font-semibold tracking-wide text-slate-500">{project.key}</span>
                   <span className="block break-words font-semibold">{project.name}</span>
                 </span>
-                <span className="shrink-0 text-sm font-medium text-blue-700">
-                  {choosing ? `Create ${item}` : `Open ${section.label}`} →
+                <span className="shrink-0 text-sm font-medium text-blue-700" aria-hidden="true">
+                  {choosing ? `Create ${item} →` : '→'}
                 </span>
               </Link>
-              {item && !choosing && <ProjectRecords projectId={project.id} item={item} />}
+              {library && (
+                <ProjectRequirements
+                  projectId={project.id}
+                  projectName={project.name}
+                  projectKey={project.key}
+                  filters={filters}
+                  epics={epics}
+                />
+              )}
             </div>
           ))}
         </Card>
