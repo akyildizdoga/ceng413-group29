@@ -77,6 +77,10 @@ describe('RequirementDetailPage', () => {
     expect(await screen.findByText('Create a project')).toBeInTheDocument();
     expect(screen.getByText('Project key must be unique.')).toBeInTheDocument();
     expect(screen.getByText('No Tests')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Execution history' }));
+    expect(await screen.findByText('No runs yet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Linked tests' }));
+    expect(screen.getByRole('button', { name: 'Linked tests' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('creates and edits acceptance criteria', async () => {

@@ -48,12 +48,12 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderPage() {
+function renderPage(search = '') {
   renderWithProviders(
     <Routes>
       <Route path="/projects/:projectId/requirements" element={<RequirementsPage />} />
     </Routes>,
-    { initialEntries: [`/projects/${projectId}/requirements`] },
+    { initialEntries: [`/projects/${projectId}/requirements` + search] },
   );
 }
 
@@ -72,6 +72,45 @@ describe('RequirementsPage', () => {
     expect(within(screen.getByRole('link', { name: /RIP-REQ-001/ })).getByText('No Tests')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Project management' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Sprint 1' })).toBeInTheDocument();
+  });
+
+  it('opens the requirement form from the section shortcut', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      Promise.resolve(Response.json(String(input).includes('/epics') ? [epic] : [])),
+    );
+    renderPage('?create=1');
+    expect(await screen.findByRole('button', { name: 'Create requirement' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Epic')).toBeInTheDocument();
+  });
+
+  it('sorts table rows and clears the applied filters', async () => {
+    const other = { ...requirement, id: crypto.randomUUID(), key: 'RIP-REQ-002', title: 'Another requirement' };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      return Response.json(
+        url.includes('/epics') ? [epic] : url.includes('/sprints') ? [sprint] : [requirement, other],
+      );
+    });
+    renderPage();
+    await screen.findByText(requirement.title);
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Requirement' }));
+    expect(within(screen.getAllByRole('row')[1]!).getByText(other.title)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Filter priority'), { target: { value: 'high' } });
+    expect(screen.getByRole('button', { name: 'Remove high' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByLabelText('Filter priority')).toHaveValue('');
+  });
+
+  it('opens the correct epic from its add requirement link', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      Response.json(String(input).includes('/epics') ? [epic] : []),
+    );
+    renderPage('?create=1&epic=' + epic.id);
+    const modal = await screen.findByRole('dialog', { name: 'Create requirement' });
+    expect(within(modal).getByLabelText('Epic')).toHaveValue(epic.id);
+    fireEvent.click(within(modal).getByLabelText('Close dialog'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('creates a requirement through the API', async () => {

@@ -1,5 +1,8 @@
+import { Dialog } from '../../components/ui/Dialog';
+import { NAME_MAX, TEXT_MAX } from '@ripple/shared';
 import { useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
+import { CountedField } from '../../components/ui/CountedField';
 import { Button } from '../../components/ui/Button';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { LoadingState } from '../../components/ui/LoadingState';
@@ -56,63 +59,75 @@ export function ProjectSettingsPage() {
         </div>
       }
     >
-      <Panel title="Project details">
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-400">Project id</dt>
-            <dd className="mt-1 font-semibold text-slate-900">{project.id}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-400">Name</dt>
-            <dd className="mt-1 font-semibold text-slate-900">{project.name}</dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-xs uppercase tracking-wide text-slate-400">Description</dt>
-            <dd className="mt-1 text-sm text-slate-600">{project.description || 'No description.'}</dd>
-          </div>
-        </dl>
-      </Panel>
+      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+        <Panel title="Project details">
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-slate-400">Project id</dt>
+              <dd className="mt-1 font-semibold text-slate-900">{project.id}</dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-slate-400">Name</dt>
+              <dd className="mt-1 font-semibold text-slate-900">{project.name}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-xs uppercase tracking-wide text-slate-400">Description</dt>
+              <dd className="mt-1 text-sm text-slate-600">{project.description || 'No description.'}</dd>
+            </div>
+          </dl>
+        </Panel>
 
-      <Panel title="Project key" action={<span className="text-xs text-slate-400">Read-only</span>}>
-        <p className="font-semibold text-slate-900">{project.key}</p>
-      </Panel>
+        <div className="space-y-5">
+          <Panel title="Project key" action={<span className="text-xs text-slate-400">Read-only</span>}>
+            <p className="font-semibold text-slate-900">{project.key}</p>
+          </Panel>
 
-      <Panel title="Timestamps">
-        <p className="text-sm text-slate-600">Created {formatDateTime(project.createdAt)}</p>
-        <p className="mt-2 text-sm text-slate-600">Updated {formatDateTime(project.updatedAt)}</p>
-      </Panel>
-
+          <Panel title="Timestamps">
+            <p className="text-sm text-slate-600">Created {formatDateTime(project.createdAt)}</p>
+            <p className="mt-2 text-sm text-slate-600">Updated {formatDateTime(project.updatedAt)}</p>
+          </Panel>
+        </div>
+      </div>
       {editing && (
-        <form onSubmit={save} className="rounded-xl border border-slate-200 bg-white p-5">
-          <label className="text-sm font-semibold text-slate-700">
-            Name
-            <input
+        <Dialog
+          title="Edit project"
+          busy={updateProject.isPending}
+          onClose={() => {
+            setFormError('');
+            setEditing(false);
+          }}
+        >
+          <form onSubmit={save}>
+            <CountedField
+              label="Name"
+              className="text-sm font-semibold text-slate-700"
+              maxLength={NAME_MAX}
               value={form.name}
               onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+
               required
             />
-          </label>
-          <label className="mt-4 block text-sm font-semibold text-slate-700">
-            Description
-            <textarea
+            <CountedField
+              label="Description"
+              className="mt-4 block text-sm font-semibold text-slate-700"
+              maxLength={TEXT_MAX}
               value={form.description}
               onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+
               rows={3}
             />
-          </label>
-          {formError && <ErrorMessage error={formError} />}
-          {updateProject.error && <ErrorMessage error={updateProject.error} />}
-          <div className="mt-4 flex gap-2">
-            <Button type="submit" disabled={updateProject.isPending}>
-              {updateProject.isPending ? 'Saving…' : 'Save'}
-            </Button>
-            <Button variant="secondary" onClick={() => setEditing(false)}>
-              Cancel
-            </Button>
-          </div>
-        </form>
+            {formError && <ErrorMessage error={formError} />}
+            {updateProject.error && <ErrorMessage error={updateProject.error} />}
+            <div className="mt-4 flex gap-2">
+              <Button type="submit" disabled={updateProject.isPending}>
+                {updateProject.isPending ? 'Saving…' : 'Save'}
+              </Button>
+              <Button variant="secondary" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       )}
     </PageShell>
   );

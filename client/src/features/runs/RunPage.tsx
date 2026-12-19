@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import type { StepOutcome, StepResult } from '@ripple/shared';
+import { NAME_MAX, TEXT_MAX, type StepOutcome, type StepResult } from '@ripple/shared';
 import { useStatusQuery } from '../../api/useStatusQuery';
+import { CountedField } from '../../components/ui/CountedField';
 import { Button } from '../../components/ui/Button';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { formatDateTime } from '../../components/ui/formatDateTime';
@@ -15,8 +16,6 @@ import { afterRunWrite, finishRun, recordStep, runQuery, testCaseRunsQuery } fro
 // Execute a test run (FR-18, FR-19). Owner: stream D.
 // The steps are the copies taken when the run started. While the run is in progress the page refreshes
 // every 5 s (useStatusQuery), so a second tester's results show up; a finished run is read-only (FR-24).
-
-const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
 
 export function RunPage() {
   const params = useParams();
@@ -109,10 +108,13 @@ export function RunPage() {
         )}
 
         {live && (
-          <label className="block max-w-sm text-sm font-medium text-slate-700">
-            Recorded by
-            <input className={inputClass} value={name} onChange={(e) => setRecordedBy(e.target.value)} />
-          </label>
+          <CountedField
+            label="Recorded by"
+            className="block max-w-sm text-sm font-medium text-slate-700"
+            maxLength={NAME_MAX}
+            value={name}
+            onChange={(e) => setRecordedBy(e.target.value)}
+          />
         )}
 
         {(record.error ?? finish.error) && <ErrorMessage error={record.error ?? finish.error} />}
@@ -189,19 +191,22 @@ function StepRow({
 
       {editable ? (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm text-slate-700">
-            Actual result
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={actualResult}
-              onChange={(e) => setActualResult(e.target.value)}
-            />
-          </label>
-          <label className="block text-sm text-slate-700">
-            Comment
-            <textarea className={inputClass} rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
-          </label>
+          <CountedField
+            label="Actual result"
+            className="block text-sm text-slate-700"
+            maxLength={TEXT_MAX}
+            rows={2}
+            value={actualResult}
+            onChange={(e) => setActualResult(e.target.value)}
+          />
+          <CountedField
+            label="Comment"
+            className="block text-sm text-slate-700"
+            maxLength={TEXT_MAX}
+            rows={2}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
           {missingActual && (
             <p className="text-sm text-red-700 sm:col-span-2">Describe the actual result before failing this step.</p>
           )}

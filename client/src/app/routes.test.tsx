@@ -68,6 +68,29 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
   });
 
+  it('opens Dashboard directly without a project and keeps workspace links usable', async () => {
+    mockFetchJson({ name: 'Ripple', version: '1.2.3', database: 'up' });
+    const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/'] });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
+    expect(await screen.findByRole('heading', { name: 'Ripple Platform overview' })).toBeInTheDocument();
+    expect(screen.queryByText('Choose a project to open Dashboard.')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    const main = within(screen.getByRole('main'));
+    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/?section=epics',
+      '/?section=requirements',
+      '/?section=sprints',
+      '/?section=test-cases',
+    ]);
+    fireEvent.click(main.getByRole('button', { name: 'Browse requirements' }));
+    expect(await screen.findByRole('heading', { name: 'Requirements' })).toBeInTheDocument();
+  });
+
   it('uses the previous overview visual layout without mock counts', async () => {
     mockFetchJson({ name: 'Ripple', version: '1.2.3', database: 'up' });
     const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/projects/p1'] });
@@ -112,11 +135,19 @@ describe('application routes', () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByRole('link', { name: 'Workspace' })).toHaveAttribute('href', '/projects/' + id);
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const dialog = await screen.findByRole('dialog', { name: 'Search workspace' });
+    fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: 'rip' } });
+    expect(within(dialog).getByRole('link', { name: /Workspace/ })).toHaveAttribute('href', '/projects/' + id);
+    fireEvent.click(within(dialog).getByLabelText('Close dialog'));
     const nav = within(screen.getByRole('navigation', { name: 'Project navigation' }));
     expect(nav.getAllByRole('link')).toHaveLength(6);
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
     fireEvent.click(nav.getByRole('link', { name: 'Requirements' }));
-    expect(await screen.findByText('Choose a project to open Requirements.')).toBeInTheDocument();
+    expect(await screen.findByText('Active requirements grouped by project.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute(
       'href',
@@ -124,6 +155,68 @@ describe('application routes', () => {
     );
     fireEvent.click(screen.getByRole('link', { name: 'All projects' }));
     expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['epics', 'epic'],
+    ['requirements', 'requirement'],
+  ])('opens the %s form for the selected project', async (section, item) => {
+    const id = '0b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f';
+    const project = {
+      id,
+      key: 'RIP',
+      name: 'Workspace',
+      description: '',
+      archivedAt: null,
+      createdAt: '2026-12-18T12:00:00Z',
+      updatedAt: '2026-12-18T12:00:00Z',
+    };
+    const recordId = crypto.randomUUID();
+    const record = {
+      id: recordId,
+      projectId: id,
+      title: 'Visible record',
+      description: '',
+      priority: 'high',
+      archivedAt: null,
+      createdAt: project.createdAt,
+      updatedAt: project.updatedAt,
+      ...(section === 'epics'
+        ? { key: 'RIP-EP-001', position: 1 }
+        : { key: 'RIP-REQ-001', epicId: crypto.randomUUID(), status: 'no_tests' }),
+    };
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url === `/api/v1/projects/${id}/${section}`) return Promise.resolve(Response.json([record]));
+      if (url === '/api/v1/projects')
+        return Promise.resolve(
+          Response.json([project, { ...project, id: crypto.randomUUID(), key: 'AB', name: 'Other' }]),
+        );
+      if (url === '/api/v1/meta')
+        return Promise.resolve(Response.json({ name: 'Ripple', version: '1.2.3', database: 'up' }));
+      return Promise.resolve(Response.json([]));
+    });
+    const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/?section=' + section] });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('link', { name: /Visible record/ })).toHaveAttribute(
+      'href',
+      `/projects/${id}/${section}` + (section === 'epics' ? '?epic=' : '/') + recordId,
+    );
+    expect(await screen.findByText(`No active ${item}s.`)).toBeInTheDocument();
+    await screen.findByRole('link', { name: 'Workspace' });
+    expect(screen.queryByRole('button', { name: '+ Create project' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '+ Create ' + item }));
+    fireEvent.click(screen.getByRole('link', { name: 'Workspace' }));
+    if (section === 'requirements') {
+      fireEvent.click(await screen.findByRole('link', { name: 'Create epic →' }));
+    }
+    expect(await screen.findByRole('button', { name: 'Create epic' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/projects/' + id + '/epics');
   });
 
   it('shows the six project navigation links on nested project routes', async () => {

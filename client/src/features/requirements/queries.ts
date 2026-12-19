@@ -32,13 +32,17 @@ function filterQuery(filter: RequirementFilter): string {
   return query ? `?${query}` : '';
 }
 
-export function useRequirements(projectId: string, filter: RequirementFilter) {
-  return useStatusQuery({
+export function requirementsQuery(projectId: string, filter: RequirementFilter) {
+  return {
     queryKey: [...projectKey(projectId), 'requirements', filter],
     queryFn: () =>
       apiGet(`/api/v1/projects/${projectId}/requirements${filterQuery(filter)}`, requirementWithStatusSchema.array()),
     enabled: Boolean(projectId),
-  });
+  };
+}
+
+export function useRequirements(projectId: string, filter: RequirementFilter) {
+  return useStatusQuery(requirementsQuery(projectId, filter));
 }
 
 export function useRequirement(projectId: string, requirementId: string) {
@@ -49,17 +53,22 @@ export function useRequirement(projectId: string, requirementId: string) {
   });
 }
 
-export function useSprintsForFilter(projectId: string) {
-  return useQuery({
+export function sprintsQuery(projectId: string) {
+  return {
     queryKey: [...projectKey(projectId), 'sprints'],
     queryFn: () => apiGet(`/api/v1/projects/${projectId}/sprints`, sprintSchema.array()),
     enabled: Boolean(projectId),
-  });
+  };
+}
+
+export function useSprintsForFilter(projectId: string) {
+  return useQuery(sprintsQuery(projectId));
 }
 
 export function useCreateRequirement(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { successMessage: 'Requirement created' },
     mutationFn: (input: CreateRequirementInput) =>
       apiSend('POST', `/api/v1/projects/${projectId}/requirements`, input, requirementSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
@@ -69,6 +78,7 @@ export function useCreateRequirement(projectId: string) {
 export function useUpdateRequirement(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { successMessage: 'Requirement updated' },
     mutationFn: ({ requirementId, input }: { requirementId: string; input: UpdateRequirementInput }) =>
       apiSend('PATCH', `/api/v1/requirements/${requirementId}`, input, requirementSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
@@ -78,6 +88,7 @@ export function useUpdateRequirement(projectId: string) {
 export function useArchiveRequirement(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { successMessage: 'Requirement archived' },
     mutationFn: (requirementId: string) =>
       apiSend('POST', `/api/v1/requirements/${requirementId}/archive`, undefined, requirementSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
@@ -87,6 +98,7 @@ export function useArchiveRequirement(projectId: string) {
 export function useUnarchiveRequirement(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { successMessage: 'Requirement restored' },
     mutationFn: (requirementId: string) =>
       apiSend('POST', `/api/v1/requirements/${requirementId}/unarchive`, undefined, requirementSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
@@ -104,6 +116,7 @@ export function useCriteria(projectId: string, requirementId: string) {
 export function useCreateCriterion(projectId: string, requirementId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { successMessage: 'Criterion added' },
     mutationFn: (input: AcceptanceCriterionInput) =>
       apiSend('POST', `/api/v1/requirements/${requirementId}/criteria`, input, acceptanceCriterionSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
@@ -113,6 +126,7 @@ export function useCreateCriterion(projectId: string, requirementId: string) {
 export function useUpdateCriterion(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { successMessage: 'Criterion updated' },
     mutationFn: ({ criterionId, input }: { criterionId: string; input: AcceptanceCriterionInput }) =>
       apiSend('PATCH', `/api/v1/criteria/${criterionId}`, input, acceptanceCriterionSchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
@@ -122,6 +136,7 @@ export function useUpdateCriterion(projectId: string) {
 export function useDeleteCriterion(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { successMessage: 'Criterion deleted' },
     mutationFn: (criterionId: string) => apiSend('DELETE', `/api/v1/criteria/${criterionId}`, undefined, emptySchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),
   });
@@ -130,6 +145,7 @@ export function useDeleteCriterion(projectId: string) {
 export function useReorderCriteria(projectId: string, requirementId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { successMessage: 'Criteria order saved' },
     mutationFn: (ids: string[]) =>
       apiSend('PUT', `/api/v1/requirements/${requirementId}/criteria/order`, { ids }, emptySchema),
     onSuccess: async () => invalidateProject(queryClient, projectId),

@@ -39,15 +39,19 @@ client/src/
   main.tsx, app/App.tsx     Entry, QueryClient provider and router provider
   app/routes.tsx            Exact shared route table and page ownership
   app/projectSections.ts    Project destinations and section selection before opening a project
+  app/WorkspaceTools.tsx    Breadcrumbs and workspace search (Ctrl/Cmd + K)
+  app/ThemeToggle.tsx       Theme preference and header control, palette in client/src/index.css
   app/AppLayout.tsx         Shared responsive layout, project navigation and meta footer
   api/http.ts               Typed fetch helpers validated with shared schemas
   api/queryKeys.ts          Project query keys and invalidation helpers
   api/useStatusQuery.ts     Five-second visible-tab status polling
   features/<feature>/       One folder per feature (same names as server modules)
-  features/projects/        ProjectsPage, ProjectSettingsPage, ProjectArchiveAction, queries and frontend tests (Stream B)
+  features/dashboard/       Project and workspace overview, RequirementStatusCard and tests
+  features/projects/        ProjectsPage, ProjectSettingsPage, ProjectArchiveAction, ProjectMetrics, queries and frontend tests (Stream B)
   features/epics/           EpicsPage, queries and frontend tests (Stream B)
-  features/requirements/    RequirementsPage, RequirementDetailPage, queries and tests (Stream B)
-  components/ui/            Shared badges, error/loading/empty states and date formatting
+  features/requirements/    RequirementsPage, RequirementDetailPage, RequirementTable, queries and tests (Stream B)
+  components/ui/            Dialog, Notifications, SettingsIcon, ViewSwitcher and useReorder
+                            Shared badges, CountedField, error/loading/empty states and date formatting
   test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock
   test/setup.ts             Testing Library setup
 

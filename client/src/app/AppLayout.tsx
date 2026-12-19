@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { SettingsIcon } from '../components/ui/SettingsIcon';
+import { WorkspaceTools } from './WorkspaceTools';
+import { Notifications } from '../components/ui/Notifications';
+import { ThemeToggle } from './ThemeToggle';
+import { LoadingState } from '../components/ui/LoadingState';
+import { Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { APP_NAME, appInfoSchema } from '@ripple/shared';
 import { Link, NavLink, Outlet, useParams } from 'react-router';
@@ -88,22 +93,6 @@ function TestCaseIcon({ className = 'h-5 w-5' }: IconProps) {
     >
       <path d="M9 4h11v16H9z" />
       <path d="M4 7h2M4 12h2M4 17h2M12 9h5M12 13h5M12 17h3" />
-    </svg>
-  );
-}
-
-function SettingsIcon({ className = 'h-5 w-5' }: IconProps) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6l-.04.1V21h-4v-.1l-.04-.1a1.7 1.7 0 0 0-1-.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1l-.1-.04H3v-4h.9l.1-.04a1.7 1.7 0 0 0 .6-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6l.04-.1V3h4v.9l.04.1a1.7 1.7 0 0 0 1 .6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .6 1l.1.04H21v4h-.9l-.1.04a1.7 1.7 0 0 0-.6 1Z" />
     </svg>
   );
 }
@@ -215,6 +204,8 @@ function ProjectNavigation({ onNavigate }: { onNavigate: () => void }) {
 }
 
 export function AppLayout() {
+  const [collapsed, setCollapsed] = useState(false);
+  const { projectId, requirementId } = useParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const meta = useQuery({
     queryKey: ['meta'],
@@ -224,7 +215,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="relative flex h-14 items-center border-b border-slate-200 bg-white px-5">
+      <header className="sticky top-0 z-30 flex h-16 items-center border-b border-slate-200 bg-white px-5">
         <Button
           variant="ghost"
           size="sm"
@@ -239,17 +230,43 @@ export function AppLayout() {
           <RippleMark />
           <span className="text-lg font-bold tracking-tight">{APP_NAME}</span>
         </NavLink>
+        <button
+          className="ml-4 hidden size-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 lg:grid"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            aria-hidden="true"
+          >
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M9 4v16" />
+          </svg>
+        </button>
+        <WorkspaceTools />
+        <div className="ml-3">
+          <ThemeToggle />
+        </div>
       </header>
 
-      <div className="min-h-[calc(100vh-3.5rem)] lg:flex">
+      <div className="min-h-[calc(100vh-4rem)] lg:flex">
         <aside
-          className={`${mobileOpen ? 'block' : 'hidden'} shrink-0 border-b border-slate-200 bg-white p-4 lg:block lg:w-56 lg:border-r lg:border-b-0`}
+          className={`${mobileOpen ? 'block' : 'hidden'} shrink-0 border-b border-slate-200 bg-white p-4 ${collapsed ? 'lg:hidden' : 'lg:block'} lg:w-56 lg:border-r lg:border-b-0 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto`}
         >
           <ProjectNavigation onNavigate={() => setMobileOpen(false)} />
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Outlet />
+          <Suspense fallback={<LoadingState />}>
+            <Outlet key={requirementId ?? projectId} />
+          </Suspense>
+          <Notifications />
           <footer className="mx-auto w-full max-w-[920px] border-t border-slate-200 bg-white px-5 py-4 text-xs text-slate-500">
             {meta.isLoading && <span className="text-slate-400">Checking system status…</span>}
             {meta.isError && <span className="text-amber-700">Server unreachable</span>}

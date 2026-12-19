@@ -1,8 +1,16 @@
+import { SettingsIcon } from '../../components/ui/SettingsIcon';
+import { useQuery } from '@tanstack/react-query';
+import { useEpics } from '../epics/queries';
+import { requirementsQuery } from '../requirements/queries';
+import { ProjectMetrics } from './ProjectMetrics';
+import { ViewSwitcher } from '../../components/ui/ViewSwitcher';
+import { Dialog } from '../../components/ui/Dialog';
 import { useState, type FormEvent } from 'react';
 import { projectPath, useSelectedSection } from '../../app/projectSections';
-import { Link, useNavigate } from 'react-router';
-import type { Project } from '@ripple/shared';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { NAME_MAX, TEXT_MAX, type Project } from '@ripple/shared';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { CountedField } from '../../components/ui/CountedField';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
@@ -12,14 +20,129 @@ import { formatDateTime } from '../../components/ui/formatDateTime';
 import { ProjectArchiveAction } from './ProjectArchiveAction';
 import { projectInputSchemas, useCreateProject, useProjects } from './queries';
 
+type Section = NonNullable<ReturnType<typeof useSelectedSection>>;
+
+function ProjectRecords({ projectId, item }: { projectId: string; item: 'epic' | 'requirement' }) {
+  const epics = useEpics(item === 'epic' ? projectId : '', false);
+  const requirements = useQuery(requirementsQuery(item === 'requirement' ? projectId : '', { includeArchived: false }));
+  const records = item === 'epic' ? epics : requirements;
+  if (records.isError) return <ErrorMessage error={records.error} />;
+  if (!records.data) return <LoadingState label={`Loading ${item}s…`} />;
+  if (!records.data.length) return <p className="px-5 pb-4 text-sm text-slate-500">No active {item}s.</p>;
+  return (
+    <ul className="divide-y divide-slate-100 px-5 pb-3">
+      {records.data.map((row) => (
+        <li key={row.id}>
+          <Link
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-3 text-sm hover:bg-blue-50"
+            to={
+              item === 'epic'
+                ? projectPath(projectId, 'epics') + '?epic=' + row.id
+                : projectPath(projectId, 'requirements') + '/' + row.id
+            }
+          >
+            <span className="text-xs font-semibold text-blue-700">{row.key}</span>
+            <span className="min-w-0 flex-[1_1_12rem] break-words font-medium">{row.title}</span>
+            <span className="text-xs capitalize text-slate-500">{row.priority} priority</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SectionProjects({ section }: { section: Section }) {
+  const projects = useProjects(false);
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [choosing, setChoosing] = useState(params.get('create') === '1');
+  const item = section.id === 'epics' ? 'epic' : section.id === 'requirements' ? 'requirement' : null;
+  const active = projects.data ?? [];
+  const destination = (id: string, create: boolean) => projectPath(id, section.id) + (create ? '?create=1' : '');
+
+  function startCreation() {
+    if (choosing) {
+      setChoosing(false);
+      return;
+    }
+    if (active.length === 1) {
+      void navigate(destination(active[0]!.id, true));
+    } else setChoosing(!choosing);
+  }
+
+  return (
+    <PageShell
+      title={section.label}
+      subtitle={
+        choosing
+          ? `Choose a project for the new ${item}.`
+          : item
+            ? `Active ${item}s grouped by project.`
+            : `Choose a project to open ${section.label}.`
+      }
+      action={
+        item && (
+          <Button disabled={!active.length} onClick={startCreation}>
+            {choosing ? 'Cancel' : `+ Create ${item}`}
+          </Button>
+        )
+      }
+    >
+      {projects.isLoading && <LoadingState label="Loading projects…" />}
+      {projects.isError && <ErrorMessage error={projects.error} />}
+      {projects.isSuccess && !active.length && (
+        <Card className="p-5">
+          <p className="text-sm text-slate-600">Create or restore a project in All projects to get started.</p>
+          <Link className="mt-3 inline-block font-semibold text-blue-700" to="/">
+            Go to All projects →
+          </Link>
+        </Card>
+      )}
+      {active.length > 0 && (
+        <Card className="divide-y divide-slate-100">
+          {active.map((project) => (
+            <div key={project.id}>
+              <Link
+                aria-label={project.name}
+                to={destination(project.id, choosing)}
+                className="flex items-center justify-between gap-4 rounded-lg p-5 hover:bg-blue-50"
+              >
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold tracking-wide text-slate-500">{project.key}</span>
+                  <span className="block break-words font-semibold">{project.name}</span>
+                </span>
+                <span className="shrink-0 text-sm font-medium text-blue-700">
+                  {choosing ? `Create ${item}` : `Open ${section.label}`} →
+                </span>
+              </Link>
+              {item && !choosing && <ProjectRecords projectId={project.id} item={item} />}
+            </div>
+          ))}
+        </Card>
+      )}
+    </PageShell>
+  );
+}
+
 export function ProjectsPage() {
   const section = useSelectedSection();
+  return section ? <SectionProjects key={section.id} section={section} /> : <AllProjects />;
+}
+
+function AllProjects() {
   const navigate = useNavigate();
-  const [includeArchived, setIncludeArchived] = useState(false);
+  const [scope, setScope] = useState<'Active' | 'Archived' | 'All'>('Active');
+  const [compact, setCompact] = useState(false);
+  const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ key: '', name: '', description: '' });
   const [formError, setFormError] = useState('');
-  const projectsQuery = useProjects(includeArchived);
+  const projectsQuery = useProjects(scope !== 'Active');
+  const visible = (projectsQuery.data ?? []).filter(
+    (p) =>
+      (scope !== 'Archived' || p.archivedAt) &&
+      (p.key + ' ' + p.name).toLowerCase().includes(search.trim().toLowerCase()),
+  );
   const createProject = useCreateProject();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -32,7 +155,7 @@ export function ProjectsPage() {
     setFormError('');
     createProject.mutate(parsed.data, {
       onSuccess: (project) => {
-        void navigate(projectPath(project.id, section?.id));
+        void navigate(projectPath(project.id));
         setShowCreate(false);
         setForm({ key: '', name: '', description: '' });
       },
@@ -40,15 +163,20 @@ export function ProjectsPage() {
   };
 
   const projectCard = (project: Project) => (
-    <Card key={project.id} className="p-5">
-      <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-sm font-bold text-blue-700">
+    <Card
+      key={project.id}
+      className={`relative p-5 hover:border-blue-300 ${compact ? 'lg:grid lg:grid-cols-[1fr_1fr_auto] md:items-center md:gap-6' : ''}`}
+    >
+      <div className="flex min-w-0 items-start gap-3 pr-8">
+        <div
+          className={`grid size-11 shrink-0 place-items-center rounded-xl text-sm font-bold ${['bg-blue-50 text-blue-700', 'bg-emerald-50 text-emerald-700', 'bg-amber-50 text-amber-700', 'bg-red-50 text-red-700'][project.key.charCodeAt(0) % 4]}`}
+        >
           {project.key.slice(0, 2)}
         </div>
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold text-slate-900">
-              <Link className="hover:text-blue-700" to={projectPath(project.id, section?.id)}>
+              <Link className="hover:text-blue-700" to={projectPath(project.id)}>
                 {project.name}
               </Link>
             </h2>
@@ -59,34 +187,38 @@ export function ProjectsPage() {
           <p className="mt-1 text-sm text-slate-500">{project.key}</p>
         </div>
       </div>
-      <p className="mt-4 text-sm text-slate-600">{project.description || 'No description.'}</p>
-      <p className="mt-2 text-xs text-slate-400">Updated {formatDateTime(project.updatedAt)}</p>
-      <div className="mt-5 flex flex-wrap items-center gap-4">
+      {!compact && (
+        <p className="mt-4 line-clamp-2 min-h-10 text-sm text-slate-600">{project.description || 'No description.'}</p>
+      )}
+      <div>
+        <ProjectMetrics id={project.id} />
+        <p className="mt-2 text-xs text-slate-400">Updated {formatDateTime(project.updatedAt)}</p>
+      </div>
+      <div className={`flex flex-wrap items-center gap-3 ${compact ? 'mt-4 lg:mt-0' : 'mt-5'}`}>
         <Link
-          to={projectPath(project.id, section?.id)}
-          className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          to={projectPath(project.id)}
+          className="inline-flex rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          Open {section?.label ?? 'project'} →
+          Open project →
         </Link>
-        {section?.id !== 'settings' && (
-          <Link
-            to={projectPath(project.id, 'settings')}
-            className="text-sm font-medium text-slate-600 hover:text-blue-700"
-          >
-            Project settings
-          </Link>
-        )}
+
         <ProjectArchiveAction project={project} />
+        <Link
+          to={projectPath(project.id, 'settings')}
+          title="Project settings"
+          aria-label={`Project settings for ${project.name}`}
+          className={`absolute right-4 top-5 rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-blue-700 ${compact ? 'lg:static' : ''}`}
+        >
+          <SettingsIcon />
+        </Link>
       </div>
     </Card>
   );
 
   return (
     <PageShell
-      title={section?.label ?? 'Projects'}
-      subtitle={
-        section ? `Choose a project to open ${section.label}.` : 'Create and manage the projects in your workspace.'
-      }
+      title="Projects"
+      subtitle="Create and manage the projects in your workspace."
       action={
         <Button onClick={() => setShowCreate((visible) => !visible)}>
           {showCreate ? 'Cancel' : '+ Create project'}
@@ -94,60 +226,92 @@ export function ProjectsPage() {
       }
     >
       {showCreate && (
-        <form onSubmit={submit} className="mb-5 rounded-xl border border-slate-200 bg-white p-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="text-sm font-semibold text-slate-700">
-              Project key
-              <input
+        <Dialog
+          title="Create project"
+          busy={createProject.isPending}
+          onClose={() => {
+            setFormError('');
+            setShowCreate(false);
+          }}
+        >
+          <form onSubmit={submit}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <CountedField
+                label="Project key"
+                className="text-sm font-semibold text-slate-700"
+                maxLength={10}
                 value={form.key}
                 onChange={(event) => setForm((current) => ({ ...current, key: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+
                 required
               />
-            </label>
-            <label className="text-sm font-semibold text-slate-700">
-              Name
-              <input
+              <CountedField
+                label="Name"
+                className="text-sm font-semibold text-slate-700"
+                maxLength={NAME_MAX}
                 value={form.name}
                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+
                 required
               />
-            </label>
-            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
-              Description
-              <textarea
+              <CountedField
+                label="Description"
+                className="text-sm font-semibold text-slate-700 md:col-span-2"
+                maxLength={TEXT_MAX}
                 value={form.description}
                 onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+
                 rows={3}
               />
-            </label>
-          </div>
-          {formError && <ErrorMessage error={formError} />}
-          {createProject.error && <ErrorMessage error={createProject.error} />}
-          <Button type="submit" className="mt-4" disabled={createProject.isPending}>
-            {createProject.isPending ? 'Creating…' : 'Create project'}
-          </Button>
-        </form>
+            </div>
+            {formError && <ErrorMessage error={formError} />}
+            {createProject.error && <ErrorMessage error={createProject.error} />}
+            <Button type="submit" className="mt-4" disabled={createProject.isPending}>
+              {createProject.isPending ? 'Creating…' : 'Create project'}
+            </Button>
+          </form>
+        </Dialog>
       )}
 
-      <label className="mb-5 flex items-center gap-2 text-sm text-slate-600">
+      <div className="mb-5 flex flex-wrap items-center gap-3">
         <input
-          type="checkbox"
-          checked={includeArchived}
-          onChange={(event) => setIncludeArchived(event.target.checked)}
+          type="search"
+          aria-label="Search projects"
+          placeholder="Search by name or key"
+          className="min-w-0 flex-1 basis-52 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
         />
-        Include archived projects
-      </label>
-
+        <div className="flex rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Project status">
+          {(['Active', 'Archived', 'All'] as const).map((label) => (
+            <button
+              key={label}
+              aria-pressed={scope === label}
+              onClick={() => setScope(label)}
+              className="rounded-md px-3 py-1.5 text-xs font-semibold text-slate-500 aria-pressed:bg-blue-50 aria-pressed:text-blue-700"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <ViewSwitcher compact={compact} change={setCompact} alternative="List" />
+      </div>
       {projectsQuery.isLoading && <LoadingState label="Loading projects…" />}
       {projectsQuery.isError && <ErrorMessage error={projectsQuery.error} />}
-      {projectsQuery.data && projectsQuery.data.length === 0 && (
-        <EmptyState title="No projects loaded" description="Create a project to begin." />
+      {projectsQuery.data && visible.length === 0 && (
+        <EmptyState
+          title={search ? 'No matching projects' : scope === 'Archived' ? 'No archived projects' : 'No projects loaded'}
+          description={
+            search
+              ? 'Try a different name or project key.'
+              : scope === 'Archived'
+                ? 'Archived projects will appear here.'
+                : 'Create a project to begin.'
+          }
+        />
       )}
-      {projectsQuery.data && projectsQuery.data.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">{projectsQuery.data.map(projectCard)}</div>
+      {projectsQuery.data && visible.length > 0 && (
+        <div className={compact ? 'space-y-3' : 'grid gap-5 md:grid-cols-2'}>{visible.map(projectCard)}</div>
       )}
     </PageShell>
   );
