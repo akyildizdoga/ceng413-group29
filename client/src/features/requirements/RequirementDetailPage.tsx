@@ -1,6 +1,16 @@
+import { useReorder } from '../../components/ui/useReorder';
+import { Dialog, useConfirmation } from '../../components/ui/Dialog';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
-import { PRIORITIES, reorderSchema, type AcceptanceCriterion, type Priority } from '@ripple/shared';
+import {
+  TEXT_MAX,
+  TITLE_MAX,
+  PRIORITIES,
+  reorderSchema,
+  type AcceptanceCriterion,
+  type Priority,
+} from '@ripple/shared';
+import { CountedField } from '../../components/ui/CountedField';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
@@ -27,6 +37,7 @@ import {
 } from './queries';
 
 export function RequirementDetailPage() {
+  const { ask, confirmation } = useConfirmation();
   const { projectId, requirementId } = useParams();
   const project = projectId ?? '';
   const requirement = requirementId ?? '';
@@ -84,9 +95,10 @@ export function RequirementDetailPage() {
     const message = archived
       ? 'Unarchive this requirement?'
       : 'Archive this requirement? It will be hidden from normal lists.';
-    if (!window.confirm(message)) return;
-    if (archived) unarchiveRequirement.mutate(requirement);
-    else archiveRequirement.mutate(requirement);
+    ask(archived ? 'Restore requirement' : 'Archive requirement', message, () => {
+      if (archived) unarchiveRequirement.mutate(requirement);
+      else archiveRequirement.mutate(requirement);
+    });
   };
 
   const startCriterion = (criterion?: AcceptanceCriterion) => {
@@ -124,20 +136,17 @@ export function RequirementDetailPage() {
   };
 
   const removeCriterion = (criterion: AcceptanceCriterion) => {
-    if (!window.confirm(`Delete criterion ${criterion.position}?`)) return;
-    deleteCriterion.mutate(criterion.id);
+    ask('Delete criterion', `Remove criterion ${criterion.position}? This cannot be undone.`, () =>
+      deleteCriterion.mutate(criterion.id),
+    );
   };
 
-  const moveCriterion = (criterionId: string, direction: -1 | 1) => {
-    const criteria = [...(criteriaQuery.data ?? [])].sort((a, b) => a.position - b.position);
-    const index = criteria.findIndex((criterion) => criterion.id === criterionId);
-    const nextIndex = index + direction;
-    if (index < 0 || nextIndex < 0 || nextIndex >= criteria.length) return;
-    [criteria[index], criteria[nextIndex]] = [criteria[nextIndex]!, criteria[index]!];
-    const parsed = reorderSchema.safeParse({ ids: criteria.map((criterion) => criterion.id) });
+  const ids = (criteriaQuery.data ?? []).map((row) => row.id);
+  const order = useReorder(ids, ids, reorderCriteria.isPending, (ordered) => {
+    const parsed = reorderSchema.safeParse({ ids: ordered });
     if (parsed.success) reorderCriteria.mutate(parsed.data.ids);
-  };
-
+  });
+  const [panel, setPanel] = useState<'Tests' | 'History'>('Tests');
   if (!projectId || !requirementId) {
     return <ErrorMessage error={new Error('Project and requirement ids are required')} />;
   }
@@ -157,7 +166,9 @@ export function RequirementDetailPage() {
   return (
     <PageShell
       title="Requirement detail"
-      subtitle={`Requirement ${requirement} for project ${project}.`}
+      subtitle={
+        requirementData.key + ' · ' + (epics.find((e) => e.id === requirementData.epicId)?.title ?? 'Requirement')
+      }
       action={
         <div className="flex gap-2">
           <Button variant="secondary" disabled={archived} onClick={startEditing}>
@@ -186,75 +197,85 @@ export function RequirementDetailPage() {
         <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-5">
           <h3 className="text-sm font-semibold text-slate-900">Description</h3>
           <p className="mt-2 text-sm text-slate-600">{requirementData.description || 'No description.'}</p>
-          <p className="mt-2 text-xs text-slate-400">Updated {formatDateTime(requirementData.updatedAt)}</p>
+          <p className="mt-2 text-xs text-slate-500">
+            Created {formatDateTime(requirementData.createdAt)} · Updated {formatDateTime(requirementData.updatedAt)}
+          </p>
         </div>
       </div>
 
       {editing && (
-        <form onSubmit={saveRequirement} className="mt-5 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="font-semibold text-slate-900">Edit requirement</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <label className="text-sm font-semibold text-slate-700">
-              Epic
-              <select
-                value={editForm.epicId}
-                onChange={(event) => setEditForm((current) => ({ ...current, epicId: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                required
-              >
-                {epics.map((epic) => (
-                  <option key={epic.id} value={epic.id}>
-                    {epic.key} · {epic.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-semibold text-slate-700">
-              Priority
-              <select
-                value={editForm.priority}
-                onChange={(event) =>
-                  setEditForm((current) => ({ ...current, priority: event.target.value as Priority }))
-                }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              >
-                {PRIORITIES.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {priority}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
-              Title
-              <input
+        <Dialog
+          title="Edit requirement"
+          busy={updateRequirement.isPending}
+          onClose={() => {
+            setFormError('');
+            setEditing(false);
+          }}
+        >
+          <form onSubmit={saveRequirement}>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">
+                Epic
+                <select
+                  value={editForm.epicId}
+                  onChange={(event) => setEditForm((current) => ({ ...current, epicId: event.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  required
+                >
+                  {epics.map((epic) => (
+                    <option key={epic.id} value={epic.id}>
+                      {epic.key} · {epic.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                Priority
+                <select
+                  value={editForm.priority}
+                  onChange={(event) =>
+                    setEditForm((current) => ({ ...current, priority: event.target.value as Priority }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                >
+                  {PRIORITIES.map((priority) => (
+                    <option key={priority} value={priority}>
+                      {priority}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <CountedField
+                label="Title"
+                className="text-sm font-semibold text-slate-700 md:col-span-2"
+                maxLength={TITLE_MAX}
                 value={editForm.title}
                 onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+
                 required
               />
-            </label>
-            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
-              Description
-              <textarea
+              <CountedField
+                label="Description"
+                className="text-sm font-semibold text-slate-700 md:col-span-2"
+                maxLength={TEXT_MAX}
                 value={editForm.description}
                 onChange={(event) => setEditForm((current) => ({ ...current, description: event.target.value }))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+
                 rows={3}
               />
-            </label>
-          </div>
-          {formError && <ErrorMessage error={formError} />}
-          {updateRequirement.error && <ErrorMessage error={updateRequirement.error} />}
-          <div className="mt-4 flex gap-2">
-            <Button type="submit" disabled={updateRequirement.isPending}>
-              {updateRequirement.isPending ? 'Saving…' : 'Save'}
-            </Button>
-            <Button variant="secondary" onClick={() => setEditing(false)}>
-              Cancel
-            </Button>
-          </div>
-        </form>
+            </div>
+            {formError && <ErrorMessage error={formError} />}
+            {updateRequirement.error && <ErrorMessage error={updateRequirement.error} />}
+            <div className="mt-4 flex gap-2">
+              <Button type="submit" disabled={updateRequirement.isPending}>
+                {updateRequirement.isPending ? 'Saving…' : 'Save'}
+              </Button>
+              <Button variant="secondary" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       )}
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -271,19 +292,35 @@ export function RequirementDetailPage() {
               <EmptyState title="No criteria loaded" description="Add an acceptance criterion." />
             )}
             <div className="space-y-3">
-              {criteria.map((criterion) => (
+              {criteria.map((criterion, index) => (
                 <div
                   key={criterion.id}
-                  className="flex items-center gap-3 rounded-lg border border-slate-200 px-4 py-3"
+                  {...order.row(criterion.id)}
+                  className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 px-4 py-3"
                 >
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
+                  <span
+                    {...order.handle(criterion.id)}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600"
+                  >
                     {criterion.position}
                   </span>
-                  <p className="min-w-0 flex-1 text-sm text-slate-700">{criterion.text}</p>
-                  <Button variant="secondary" size="sm" onClick={() => moveCriterion(criterion.id, -1)}>
+                  <p className="min-w-0 flex-1 basis-40 text-sm text-slate-700">{criterion.text}</p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    title="Move up"
+                    disabled={reorderCriteria.isPending || index === 0}
+                    onClick={() => order.step(criterion.id, -1)}
+                  >
                     ↑
                   </Button>
-                  <Button variant="secondary" size="sm" onClick={() => moveCriterion(criterion.id, 1)}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    title="Move down"
+                    disabled={reorderCriteria.isPending || index === criteria.length - 1}
+                    onClick={() => order.step(criterion.id, 1)}
+                  >
                     ↓
                   </Button>
                   <Button variant="secondary" size="sm" onClick={() => startCriterion(criterion)}>
@@ -296,15 +333,32 @@ export function RequirementDetailPage() {
               ))}
             </div>
           </Panel>
-          <RequirementTestsPanel projectId={project} requirementId={requirement} />
+          <div className="flex gap-2 border-b border-slate-200 pb-2" role="group" aria-label="Related activity">
+            {(['Tests', 'History'] as const).map((item) => (
+              <Button
+                key={item}
+                aria-pressed={panel === item}
+                variant={panel === item ? 'ghost' : 'secondary'}
+                onClick={() => setPanel(item)}
+              >
+                {item === 'Tests' ? 'Linked tests' : 'Execution history'}
+              </Button>
+            ))}
+          </div>
+          {panel === 'Tests' ? (
+            <RequirementTestsPanel projectId={project} requirementId={requirement} />
+          ) : (
+            <RunHistoryPanel projectId={project} requirementId={requirement} />
+          )}
         </div>
         <div className="space-y-5">
-          <RunHistoryPanel projectId={project} requirementId={requirement} />
           <Panel title="Traceability">
             <dl className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
                 <dt className="text-slate-500">Project</dt>
-                <dd className="font-medium text-slate-900">{project}</dd>
+                <dd className="font-medium text-blue-700">
+                  <Link to={`/projects/${project}`}>Open project →</Link>
+                </dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-slate-500">Epic</dt>
@@ -322,39 +376,45 @@ export function RequirementDetailPage() {
       </div>
 
       {showCriterionForm && (
-        <form onSubmit={saveCriterion} className="mt-5 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="font-semibold text-slate-900">
-            {editingCriterion ? 'Edit acceptance criterion' : 'Add acceptance criterion'}
-          </h2>
-          <label className="mt-4 block text-sm font-semibold text-slate-700">
-            Criterion text
-            <textarea
+        <Dialog
+          title={editingCriterion ? 'Edit acceptance criterion' : 'Add acceptance criterion'}
+          busy={createCriterion.isPending || updateCriterion.isPending}
+          onClose={() => {
+            setFormError('');
+            setShowCriterionForm(false);
+          }}
+        >
+          <form onSubmit={saveCriterion}>
+            <CountedField
+              label="Criterion text"
+              className="mt-4 block text-sm font-semibold text-slate-700"
+              maxLength={TEXT_MAX}
               value={criterionText}
               onChange={(event) => setCriterionText(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+
               rows={3}
               required
             />
-          </label>
-          {formError && <ErrorMessage error={formError} />}
-          {(createCriterion.error || updateCriterion.error) && (
-            <ErrorMessage error={createCriterion.error ?? updateCriterion.error} />
-          )}
-          <div className="mt-4 flex gap-2">
-            <Button type="submit" disabled={createCriterion.isPending || updateCriterion.isPending}>
-              {editingCriterion ? 'Save criterion' : 'Add criterion'}
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setShowCriterionForm(false);
-                setEditingCriterion(null);
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        </form>
+            {formError && <ErrorMessage error={formError} />}
+            {(createCriterion.error || updateCriterion.error) && (
+              <ErrorMessage error={createCriterion.error ?? updateCriterion.error} />
+            )}
+            <div className="mt-4 flex gap-2">
+              <Button type="submit" disabled={createCriterion.isPending || updateCriterion.isPending}>
+                {editingCriterion ? 'Save criterion' : 'Add criterion'}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setShowCriterionForm(false);
+                  setEditingCriterion(null);
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       )}
 
       {(archiveRequirement.error || unarchiveRequirement.error || deleteCriterion.error || reorderCriteria.error) && (
@@ -368,6 +428,7 @@ export function RequirementDetailPage() {
       <Link to={`/projects/${project}/requirements`} className="mt-5 inline-block text-sm font-semibold text-blue-700">
         ← Back to requirements
       </Link>
+      {confirmation}
     </PageShell>
   );
 }

@@ -10,7 +10,9 @@ One Node.js 24 process (Express 5) per instance serves:
 
 Feature modules are Express routers mounted under `/api/v1` by `app.ts`; each receives `AppDeps`, including one Drizzle `db` built on the process's pg pool (`db/client.ts`). Write transactions follow the locking protocol in `INVARIANTS.md` (22–25).
 
-The client uses React Router for the shared route table and TanStack Query for API state. `AppLayout` owns the responsive shell, project navigation and `/api/v1/meta` footer. Feature pages are added in their stream folders; A2 provides only the shared shell and cross-stream placeholders. Status screens use `useStatusQuery` (five-second polling while visible), while local mutations call `invalidateProject` for immediate refresh.
+The client uses React Router for the shared route table and TanStack Query for API state. `AppLayout` owns the responsive shell, project navigation and `/api/v1/meta` footer. Dashboard, project, epic and requirement routes load on demand. Workspace search and metrics reuse project queries. Feature pages are added in their stream folders; A2 provides only the shared shell and cross-stream placeholders. Status screens use `useStatusQuery` (five-second polling while visible), while local mutations call `invalidateProject` for immediate refresh.
+
+The header `ThemeToggle` applies Tailwind’s `.dark` class on the document root. The `ripple-theme` preference takes priority over the legacy `ripple.theme` value and the system default.
 
 Startup: load config from env → create pg pool → listen on `PORT` (default 8080) → apply migrations (advisory lock, retried while the database starts) → mark ready. `/readyz` is 503 until then, and again from the moment `SIGTERM` arrives; shutdown drains requests, closes the pool and exits within `SHUTDOWN_TIMEOUT_MS`.
 

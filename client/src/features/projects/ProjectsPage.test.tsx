@@ -31,9 +31,23 @@ describe('ProjectsPage', () => {
     expect(screen.getByText('RIP')).toBeInTheDocument();
   });
 
+  it('filters by project key and toggles list view', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      Response.json(String(url) === '/api/v1/projects' ? [project] : []),
+    );
+    renderWithProviders(<ProjectsPage />);
+    await screen.findByText(project.name);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(screen.getByRole('button', { name: 'Archive' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.change(screen.getByLabelText('Search projects'), { target: { value: 'missing' } });
+    expect(screen.getByText('No matching projects')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search projects'), { target: { value: 'rip' } });
+    expect(screen.getByText(project.name)).toBeInTheDocument();
+  });
+
   it('archives a project, shows it on request and restores it to the active list', async () => {
     let archivedAt: string | null = null;
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = String(input);
       if (init?.method === 'POST') {
@@ -45,28 +59,36 @@ describe('ProjectsPage', () => {
       );
     });
     renderWithProviders(<ProjectsPage />);
+    expect(await screen.findByRole('link', { name: 'Project settings for Ripple' })).toHaveAttribute(
+      'href',
+      `/projects/${project.id}/settings`,
+    );
     const archive = await screen.findByRole('button', { name: 'Archive' });
+    expect(archive.closest('details')).toBeNull();
     fireEvent.click(archive);
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining(project.name));
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog')).toHaveTextContent(project.name);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
     fireEvent.click(archive);
+    fireEvent.click(screen.getByRole('button', { name: 'Archive project' }));
     expect(await screen.findByText('No projects loaded')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       `/api/v1/projects/${project.id}/archive`,
       expect.objectContaining({ method: 'POST' }),
     );
-    const checkbox = screen.getByRole('checkbox', { name: 'Include archived projects' });
-    fireEvent.click(checkbox);
-    expect(await screen.findByText('Archived')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Archived' }));
+    expect(await screen.findByText('Archived', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
-    await screen.findByRole('button', { name: 'Archive' });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore project' }));
+    await screen.findByText('No archived projects');
     expect(fetch).toHaveBeenCalledWith(
       `/api/v1/projects/${project.id}/unarchive`,
       expect.objectContaining({ method: 'POST' }),
     );
-    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('button', { name: 'Active' }));
     expect(await screen.findByText(project.name)).toBeInTheDocument();
-    expect(screen.queryByText('Archived')).not.toBeInTheDocument();
+    expect(screen.queryByText('Archived', { selector: 'span' })).not.toBeInTheDocument();
   });
 
   it('creates a project through the API', async () => {
@@ -85,6 +107,9 @@ describe('ProjectsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Create project' }));
     const form = screen.getByRole('button', { name: 'Create project' }).closest('form')!;
     fireEvent.change(within(form).getByLabelText('Project key'), { target: { value: 'rip' } });
+    expect(within(form).getByLabelText('Project key')).toHaveAccessibleDescription('3/10 characters');
+    expect(within(form).getByLabelText('Name')).toHaveAttribute('maxlength', '120');
+    expect(within(form).getByLabelText('Description')).toHaveAttribute('maxlength', '10000');
     fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Ripple' } });
     fireEvent.change(within(form).getByLabelText('Description'), {
       target: { value: 'Project tracker' },

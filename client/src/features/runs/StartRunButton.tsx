@@ -1,6 +1,8 @@
+import { NAME_MAX, TEXT_MAX } from '@ripple/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
+import { CountedField } from '../../components/ui/CountedField';
 import { Button } from '../../components/ui/Button';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { activeSprintQuery, afterRunWrite, startRun } from './queries';
@@ -55,14 +57,22 @@ export function StartRunButton({ projectId, testCaseId, stepCount }: StartRunBut
       aria-label="Start run"
       className="w-80 rounded-xl border border-slate-200 bg-white p-4 text-left"
     >
-      <label className="block text-sm font-medium text-slate-700">
-        Executed by
-        <input className={inputClass} value={executedBy} onChange={(e) => setExecutedBy(e.target.value)} required />
-      </label>
-      <label className="mt-3 block text-sm font-medium text-slate-700">
-        Notes
-        <textarea className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
-      </label>
+      <CountedField
+        label="Executed by"
+        className="block text-sm font-medium text-slate-700"
+        maxLength={NAME_MAX}
+        value={executedBy}
+        onChange={(e) => setExecutedBy(e.target.value)}
+        required
+      />
+      <CountedField
+        label="Notes"
+        className="mt-3 block text-sm font-medium text-slate-700"
+        maxLength={TEXT_MAX}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        rows={2}
+      />
       {activeSprint.data && (
         <label className="mt-3 block text-sm font-medium text-slate-700">
           Sprint

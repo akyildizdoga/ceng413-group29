@@ -17,3 +17,15 @@ export function useSelectedSection() {
 export function projectPath(projectId: string, section: (typeof projectSections)[number]['id'] = 'dashboard') {
   return `/projects/${encodeURIComponent(projectId)}${section === 'dashboard' ? '' : '/' + section}`;
 }
+
+export function useCreateForm() {
+  const [params, setParams] = useSearchParams();
+  const open = params.get('create') === '1';
+  function setOpen(value: boolean) {
+    const next = new URLSearchParams(params);
+    if (value) next.set('create', '1');
+    else next.delete('create');
+    setParams(next, { replace: true });
+  }
+  return [open, setOpen] as const;
+}

@@ -27,16 +27,9 @@ server/src/
   modules/projects/         Project routes, service, repository and integration tests (Stream B)
   modules/epics/            Epic routes, service, repository and integration tests (Stream B)
   modules/requirements/     Requirement and criterion routes, service, repository and tests (Stream B)
-  modules/sprints/          Sprints, states and membership (stream A, FR-14 – FR-17): routes, service, integration tests
-  modules/runs/             Test runs (stream D, FR-18 – FR-21, FR-24):
-    runs.routes.ts            start a run, read a run, record a step, complete / abort; run history of a
-                              test case, a requirement or a sprint
-    runs.service.ts           startRun, recordStepResult, completeRun, abortRun, getRun, listTestCaseRuns,
-                              listRequirementRuns, listSprintRuns
-    runs.repository.ts        run reads with derived outcomes (listRuns, findRunDetail)
-    status.service.ts         getTestStatuses / getRequirementStatuses (used by every stream)
-    status.repository.ts      bulk status queries + pure builders that call shared/src/status
-    *.integration.test.ts     runs.start, runs.steps, runs.history, status.service (TEST_DATABASE_URL)
+  modules/sprints/          Sprints, states and membership (stream A, FR-14 – FR-17): routes, service and integration tests
+  modules/runs/             Test runs (stream D, FR-18 – FR-21, FR-24): routes, service, repository and history tests
+  modules/runs/status.service.ts  getTestStatuses / getRequirementStatuses (stream D; used by every stream)
   test/helpers.ts           Test logger + TEST_DATABASE_URL guard
   test/db.ts                createTestDatabase(): throw-away migrated database on TEST_DATABASE_URL
   test/app.ts               createTestApp(db) for Supertest
@@ -48,26 +41,25 @@ client/src/
   main.tsx, app/App.tsx     Entry, QueryClient provider and router provider
   app/routes.tsx            Exact shared route table and page ownership
   app/projectSections.ts    Project destinations and section selection before opening a project
+  app/WorkspaceTools.tsx    Breadcrumbs and workspace search (Ctrl/Cmd + K)
+  app/ThemeToggle.tsx       Theme preference and header control, palette in client/src/index.css
   app/AppLayout.tsx         Shared responsive layout, project navigation and meta footer
   api/http.ts               Typed fetch helpers validated with shared schemas
   api/queryKeys.ts          Project query keys and invalidation helpers
   api/useStatusQuery.ts     Five-second visible-tab status polling
   features/<feature>/       One folder per feature (same names as server modules)
-  features/projects/        ProjectsPage, ProjectSettingsPage, ProjectArchiveAction, queries and frontend tests (Stream B)
-  features/epics/           EpicsPage, queries and frontend tests (Stream B)
-  features/requirements/    RequirementsPage, RequirementDetailPage, queries and tests (Stream B)
-  features/sprints/         Sprint list, sprint page (state changes, edit, membership), add-requirement picker (A)
-    queries.ts                Shared sprint hooks for every stream (see "Sprint hooks" below)
-  features/runs/            Test runs (stream D): RunPage (record steps, complete / abort), StartRunButton,
-                            RunHistoryPanel (test case, requirement or sprint), OutcomeBadge, queries, tests
-  components/ui/            Shared badges, error/loading/empty states and date formatting
+  features/dashboard/       Project and workspace overview, RequirementStatusCard and tests
+  features/projects/        ProjectsPage, ProjectSettingsPage, ProjectArchiveAction, ProjectMetrics, queries and frontend tests (Stream B)
+  features/epics/           EpicsPage, EpicOverview, queries and frontend tests (Stream B)
+  features/requirements/    WorkspaceRequirementsPage, RequirementsPage, RequirementDetailPage, RequirementTable,
+                            RequirementFilters, queries and tests (Stream B)
+  features/sprints/         Sprint list, sprint page, state changes, membership and add-requirement picker (Stream A)
+    queries.ts                Shared sprint hooks and query keys for every stream
+  features/runs/            Test runs, step results, run history, outcome badges and queries (Stream D)
+  components/ui/            Dialog, Notifications, SettingsIcon, ViewSwitcher and useReorder
+                            Shared badges, CountedField, error/loading/empty states and date formatting
   test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock
   test/setup.ts             Testing Library setup
-
-.github/workflows/          ci.yml (checks, tests, image build + scan), security.yml (secrets, audit, CodeQL, dependency review)
-Dockerfile                  Multi-stage image; runtime is non-root Node 24 Alpine on port 8080
-compose.yaml                Local Postgres for development (not used on VibeHub)
-```
 
 ## Sprint hooks for other streams
 
@@ -82,5 +74,11 @@ Import from `client/src/features/sprints/queries.ts` (e.g. `import { useActiveSp
 | `sprintsKey(projectId)`                      | `['projects', projectId, 'sprints']` = `[...projectKey(projectId), 'sprints']` (the key B's filter uses) |
 | `sprintKey(projectId, sprintId)`             | `[...sprintsKey(projectId), sprintId]`                                                                   |
 | `sprintRequirementsKey(projectId, sprintId)` | `[...sprintKey(projectId, sprintId), 'requirements']`                                                    |
+| `sprintRequirementsQuery(projectId, sprintId)` | query options for the shared sprint membership request; used by `useSprintRequirements` and table views |
 
 After any write, call `invalidateProject(queryClient, projectId)` (`client/src/api/queryKeys.ts`); never invalidate sprint keys by hand (`docs/MODULES.md` § Live updates).
+
+.github/workflows/          ci.yml (checks, tests, image build + scan), security.yml (secrets, audit, CodeQL, dependency review)
+Dockerfile                  Multi-stage image; runtime is non-root Node 24 Alpine on port 8080
+compose.yaml                Local Postgres for development (not used on VibeHub)
+```
