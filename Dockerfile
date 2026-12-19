@@ -34,9 +34,18 @@ ENV NODE_ENV=production \
     PORT=8080
 WORKDIR /app
 # CVE-2026-124747 (HIGH, busybox): the pinned base ships busybox 1.38.0-r9; the fix is 1.38.0-r12.
-# No node:24 Alpine digest includes it yet (checked 2026-12-18), so upgrade just these packages.
-# Remove this line once a base digest ships busybox >= 1.38.0-r12 (docs/DECISIONS.md).
-RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
+# No node:24 Alpine digest includes it yet (checked 2026-12-19), so upgrade just these packages.
+# The Alpine x86_64 index has r13, the aarch64 index still r9: the build stops below r12 instead of
+# producing a vulnerable image. On Apple Silicon, build with --platform linux/amd64 (the CI architecture).
+# Remove this step once a base digest ships busybox >= 1.38.0-r12 (docs/DECISIONS.md).
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
+ && for pkg in busybox busybox-binsh ssl_client; do \
+      version="$(apk query --fields version "$pkg" | sed -n 's/^Version: //p')"; \
+      case "$(apk version -t "$version" 1.38.0-r12)" in \
+        '>'|'=') ;; \
+        *) echo "ERROR: $pkg '$version' < 1.38.0-r12 (CVE-2026-124747); no fix in the Alpine index for $(apk --print-arch) yet. Build with --platform linux/amd64 (docs/DECISIONS.md)." >&2; exit 1 ;; \
+      esac; \
+    done
 # The package managers are not needed at runtime; removing them shrinks the image and its scan surface.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
            /usr/local/lib/node_modules/corepack /usr/local/bin/corepack \
