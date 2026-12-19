@@ -38,12 +38,13 @@ server/drizzle/             Generated SQL migrations (committed)
 client/src/
   main.tsx, app/App.tsx     Entry, QueryClient provider and router provider
   app/routes.tsx            Exact shared route table and page ownership
+  app/projectSections.ts    Project destinations and section selection before opening a project
   app/AppLayout.tsx         Shared responsive layout, project navigation and meta footer
   api/http.ts               Typed fetch helpers validated with shared schemas
   api/queryKeys.ts          Project query keys and invalidation helpers
   api/useStatusQuery.ts     Five-second visible-tab status polling
   features/<feature>/       One folder per feature (same names as server modules)
-  features/projects/        ProjectsPage, ProjectSettingsPage, queries and frontend tests (Stream B)
+  features/projects/        ProjectsPage, ProjectSettingsPage, ProjectArchiveAction, queries and frontend tests (Stream B)
   features/epics/           EpicsPage, queries and frontend tests (Stream B)
   features/requirements/    RequirementsPage, RequirementDetailPage, queries and tests (Stream B)
   components/ui/            Shared badges, error/loading/empty states and date formatting

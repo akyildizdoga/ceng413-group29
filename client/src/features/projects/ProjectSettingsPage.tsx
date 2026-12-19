@@ -6,15 +6,14 @@ import { LoadingState } from '../../components/ui/LoadingState';
 import { PageShell } from '../../components/ui/PageShell';
 import { Panel } from '../../components/ui/Panel';
 import { formatDateTime } from '../../components/ui/formatDateTime';
-import { projectInputSchemas, useArchiveProject, useProject, useUnarchiveProject, useUpdateProject } from './queries';
+import { ProjectArchiveAction } from './ProjectArchiveAction';
+import { projectInputSchemas, useProject, useUpdateProject } from './queries';
 
 export function ProjectSettingsPage() {
   const { projectId } = useParams();
   const id = projectId ?? '';
   const projectQuery = useProject(id);
   const updateProject = useUpdateProject(id);
-  const archiveProject = useArchiveProject(id);
-  const unarchiveProject = useUnarchiveProject(id);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ name: '', description: '' });
   const [formError, setFormError] = useState('');
@@ -28,15 +27,6 @@ export function ProjectSettingsPage() {
     }
     setFormError('');
     updateProject.mutate(parsed.data, { onSuccess: () => setEditing(false) });
-  };
-
-  const toggleArchive = () => {
-    if (!projectQuery.data) return;
-    const action = projectQuery.data.archivedAt ? unarchiveProject : archiveProject;
-    const message = projectQuery.data.archivedAt
-      ? 'Unarchive this project?'
-      : 'Archive this project? Archived projects are read-only.';
-    if (window.confirm(message)) action.mutate();
   };
 
   const startEditing = () => {
@@ -62,13 +52,7 @@ export function ProjectSettingsPage() {
           <Button variant="secondary" disabled={archived || updateProject.isPending} onClick={startEditing}>
             Edit
           </Button>
-          <Button
-            variant={archived ? 'secondary' : 'danger'}
-            disabled={archiveProject.isPending || unarchiveProject.isPending}
-            onClick={toggleArchive}
-          >
-            {archived ? 'Unarchive' : 'Archive'}
-          </Button>
+          <ProjectArchiveAction project={project} disabled={editing || updateProject.isPending} />
         </div>
       }
     >
@@ -129,10 +113,6 @@ export function ProjectSettingsPage() {
             </Button>
           </div>
         </form>
-      )}
-
-      {(archiveProject.error || unarchiveProject.error) && (
-        <ErrorMessage error={archiveProject.error ?? unarchiveProject.error} />
       )}
     </PageShell>
   );

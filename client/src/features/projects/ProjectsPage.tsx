@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { projectPath, useSelectedSection } from '../../app/projectSections';
+import { Link, useNavigate } from 'react-router';
 import type { Project } from '@ripple/shared';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Button } from '../../components/ui/Button';
@@ -8,9 +9,12 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { PageShell } from '../../components/ui/PageShell';
 import { formatDateTime } from '../../components/ui/formatDateTime';
+import { ProjectArchiveAction } from './ProjectArchiveAction';
 import { projectInputSchemas, useCreateProject, useProjects } from './queries';
 
 export function ProjectsPage() {
+  const section = useSelectedSection();
+  const navigate = useNavigate();
   const [includeArchived, setIncludeArchived] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ key: '', name: '', description: '' });
@@ -27,7 +31,8 @@ export function ProjectsPage() {
     }
     setFormError('');
     createProject.mutate(parsed.data, {
-      onSuccess: () => {
+      onSuccess: (project) => {
+        void navigate(projectPath(project.id, section?.id));
         setShowCreate(false);
         setForm({ key: '', name: '', description: '' });
       },
@@ -42,7 +47,11 @@ export function ProjectsPage() {
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">{project.name}</h2>
+            <h2 className="text-lg font-semibold text-slate-900">
+              <Link className="hover:text-blue-700" to={projectPath(project.id, section?.id)}>
+                {project.name}
+              </Link>
+            </h2>
             {project.archivedAt && (
               <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Archived</span>
             )}
@@ -52,19 +61,32 @@ export function ProjectsPage() {
       </div>
       <p className="mt-4 text-sm text-slate-600">{project.description || 'No description.'}</p>
       <p className="mt-2 text-xs text-slate-400">Updated {formatDateTime(project.updatedAt)}</p>
-      <Link
-        to={`/projects/${project.id}/settings`}
-        className="mt-5 inline-block rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700"
-      >
-        Project settings
-      </Link>
+      <div className="mt-5 flex flex-wrap items-center gap-4">
+        <Link
+          to={projectPath(project.id, section?.id)}
+          className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+        >
+          Open {section?.label ?? 'project'} →
+        </Link>
+        {section?.id !== 'settings' && (
+          <Link
+            to={projectPath(project.id, 'settings')}
+            className="text-sm font-medium text-slate-600 hover:text-blue-700"
+          >
+            Project settings
+          </Link>
+        )}
+        <ProjectArchiveAction project={project} />
+      </div>
     </Card>
   );
 
   return (
     <PageShell
-      title="Projects"
-      subtitle="Create and manage the projects in your workspace."
+      title={section?.label ?? 'Projects'}
+      subtitle={
+        section ? `Choose a project to open ${section.label}.` : 'Create and manage the projects in your workspace.'
+      }
       action={
         <Button onClick={() => setShowCreate((visible) => !visible)}>
           {showCreate ? 'Cancel' : '+ Create project'}

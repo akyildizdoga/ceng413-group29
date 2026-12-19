@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import { useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/render';
 import { ProjectsPage } from './ProjectsPage';
@@ -17,6 +18,10 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
+function CurrentPath() {
+  return <output>{useLocation().pathname}</output>;
+}
+
 describe('ProjectsPage', () => {
   it('loads projects from the API', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json([project]));
@@ -26,12 +31,55 @@ describe('ProjectsPage', () => {
     expect(screen.getByText('RIP')).toBeInTheDocument();
   });
 
+  it('archives a project, shows it on request and restores it to the active list', async () => {
+    let archivedAt: string | null = null;
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        archivedAt = url.endsWith('/archive') ? project.updatedAt : null;
+        return Promise.resolve(Response.json({ ...project, archivedAt }));
+      }
+      return Promise.resolve(
+        Response.json(archivedAt && !url.includes('includeArchived=true') ? [] : [{ ...project, archivedAt }]),
+      );
+    });
+    renderWithProviders(<ProjectsPage />);
+    const archive = await screen.findByRole('button', { name: 'Archive' });
+    fireEvent.click(archive);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining(project.name));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    fireEvent.click(archive);
+    expect(await screen.findByText('No projects loaded')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      `/api/v1/projects/${project.id}/archive`,
+      expect.objectContaining({ method: 'POST' }),
+    );
+    const checkbox = screen.getByRole('checkbox', { name: 'Include archived projects' });
+    fireEvent.click(checkbox);
+    expect(await screen.findByText('Archived')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await screen.findByRole('button', { name: 'Archive' });
+    expect(fetch).toHaveBeenCalledWith(
+      `/api/v1/projects/${project.id}/unarchive`,
+      expect.objectContaining({ method: 'POST' }),
+    );
+    fireEvent.click(checkbox);
+    expect(await screen.findByText(project.name)).toBeInTheDocument();
+    expect(screen.queryByText('Archived')).not.toBeInTheDocument();
+  });
+
   it('creates a project through the API', async () => {
     vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json([]))
       .mockResolvedValueOnce(Response.json(project))
       .mockResolvedValueOnce(Response.json([project]));
-    renderWithProviders(<ProjectsPage />);
+    renderWithProviders(
+      <>
+        <ProjectsPage />
+        <CurrentPath />
+      </>,
+    );
 
     expect(await screen.findByText('No projects loaded')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Create project' }));
@@ -44,5 +92,6 @@ describe('ProjectsPage', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Create project' }));
 
     expect(await screen.findByText('Ripple')).toBeInTheDocument();
+    expect(await screen.findByText('/projects/' + project.id)).toBeInTheDocument();
   });
 });

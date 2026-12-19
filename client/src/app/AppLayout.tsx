@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { APP_NAME, appInfoSchema } from '@ripple/shared';
-import { NavLink, Outlet, useParams } from 'react-router';
+import { Link, NavLink, Outlet, useParams } from 'react-router';
 import { apiGet } from '../api/http';
 import { Button } from '../components/ui/Button';
+
+import { projectPath, projectSections, useSelectedSection } from './projectSections';
 
 type IconProps = { className?: string };
 
@@ -140,58 +142,79 @@ function RippleMark() {
   );
 }
 
-function ProjectNavigation({ projectId, sectioned = false }: { projectId: string; sectioned?: boolean }) {
-  const links = [
-    { label: 'Dashboard', to: `/projects/${projectId}`, icon: GridIcon, section: 'planning' },
-    { label: 'Epics', to: `/projects/${projectId}/epics`, icon: LayersIcon, section: 'planning' },
-    { label: 'Requirements', to: `/projects/${projectId}/requirements`, icon: DocumentIcon, section: 'planning' },
-    { label: 'Sprints', to: `/projects/${projectId}/sprints`, icon: CalendarIcon, section: 'planning' },
-    { label: 'Test cases', to: `/projects/${projectId}/test-cases`, icon: TestCaseIcon, section: 'quality' },
-    { label: 'Settings', to: `/projects/${projectId}/settings`, icon: SettingsIcon, section: 'settings' },
-  ];
-  const linkItems = (section: 'planning' | 'quality' | 'settings') =>
-    links
-      .filter((link) => link.section === section)
-      .map((link) => {
-        const Icon = link.icon;
-        return (
-          <NavLink
-            key={link.label}
-            to={link.to}
-            end={link.label === 'Dashboard'}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
-                isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`
-            }
-          >
-            <Icon className="h-5 w-5" />
-            {link.label}
-          </NavLink>
-        );
-      });
+const icons = {
+  dashboard: GridIcon,
+  epics: LayersIcon,
+  requirements: DocumentIcon,
+  sprints: CalendarIcon,
+  'test-cases': TestCaseIcon,
+  settings: SettingsIcon,
+};
 
-  if (!sectioned) {
-    return (
-      <nav aria-label="Project navigation" className="space-y-1">
-        {linkItems('planning').concat(linkItems('quality'), linkItems('settings'))}
-      </nav>
-    );
-  }
+function navStyle(active: boolean) {
+  return `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`;
+}
 
+function ProjectNavigation({ onNavigate }: { onNavigate: () => void }) {
+  const { projectId } = useParams();
+  const selected = useSelectedSection();
   return (
-    <nav aria-label="Project navigation" className="space-y-1">
-      <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Planning</p>
-      <div className="mt-2 space-y-1">{linkItems('planning')}</div>
-      <p className="mt-7 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Quality</p>
-      <div className="mt-2 space-y-1">{linkItems('quality')}</div>
-      <div className="mt-7 border-t border-slate-200 pt-4">{linkItems('settings')}</div>
-    </nav>
+    <>
+      <Link
+        to="/"
+        className={navStyle(!projectId && !selected)}
+        aria-current={!projectId && !selected ? 'page' : undefined}
+        onClick={onNavigate}
+      >
+        <ProjectsIcon />
+        All projects
+      </Link>
+      <nav aria-label="Project navigation">
+        {(['Planning', 'Quality', 'Settings'] as const).map((group) => (
+          <div key={group} className="mt-4 space-y-1 border-t border-slate-100 pt-4">
+            {group !== 'Settings' && (
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">{group}</p>
+            )}
+            {projectSections
+              .filter((item) => item.group === group)
+              .map(({ id, label }) => {
+                const Icon = icons[id];
+                const content = (
+                  <>
+                    <Icon />
+                    {label}
+                  </>
+                );
+                return projectId ? (
+                  <NavLink
+                    key={id}
+                    to={projectPath(projectId, id)}
+                    end={id === 'dashboard'}
+                    onClick={onNavigate}
+                    className={({ isActive }) => navStyle(isActive)}
+                  >
+                    {content}
+                  </NavLink>
+                ) : (
+                  <Link
+                    key={id}
+                    to={'/?section=' + id}
+                    aria-current={selected?.id === id ? 'page' : undefined}
+                    className={navStyle(selected?.id === id)}
+                    onClick={onNavigate}
+                  >
+                    {content}
+                  </Link>
+                );
+              })}
+          </div>
+        ))}
+      </nav>
+    </>
   );
 }
 
 export function AppLayout() {
-  const { projectId } = useParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const meta = useQuery({
     queryKey: ['meta'],
@@ -212,48 +235,17 @@ export function AppLayout() {
         >
           <MenuIcon />
         </Button>
-        <NavLink to="/" className="flex items-center gap-3">
+        <NavLink to="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-3">
           <RippleMark />
           <span className="text-lg font-bold tracking-tight">{APP_NAME}</span>
         </NavLink>
       </header>
 
-      {mobileOpen && (
-        <div className="border-b border-slate-200 bg-white p-4 lg:hidden">
-          {projectId ? (
-            <ProjectNavigation projectId={projectId} />
-          ) : (
-            <NavLink
-              to="/"
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-            >
-              <ProjectsIcon className="h-5 w-5" />
-              All projects
-            </NavLink>
-          )}
-        </div>
-      )}
-
-      <div className="flex min-h-[calc(100vh-3.5rem)]">
-        <aside className="hidden w-[200px] shrink-0 border-r border-slate-200 bg-white p-4 lg:block">
-          {projectId && (
-            <div>
-              <ProjectNavigation projectId={projectId} sectioned />
-            </div>
-          )}
-          <div className={projectId ? 'mt-7 border-t border-slate-200 pt-4' : ''}>
-            <NavLink
-              to="/"
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'
-                }`
-              }
-            >
-              <ProjectsIcon className="h-5 w-5" />
-              All projects
-            </NavLink>
-          </div>
+      <div className="min-h-[calc(100vh-3.5rem)] lg:flex">
+        <aside
+          className={`${mobileOpen ? 'block' : 'hidden'} shrink-0 border-b border-slate-200 bg-white p-4 lg:block lg:w-56 lg:border-r lg:border-b-0`}
+        >
+          <ProjectNavigation onNavigate={() => setMobileOpen(false)} />
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
