@@ -1,6 +1,6 @@
-import { and, asc, eq } from 'drizzle-orm';
-import type { StartRunInput, TestRun, TestRunDetail } from '@ripple/shared';
-import type { Db, DbOrTx } from '../../db/client.js';
+import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import type { RecordStepResultInput, StartRunInput, TestRun, TestRunDetail } from '@ripple/shared';
+import type { Db, DbOrTx, Tx } from '../../db/client.js';
 import { assertProjectWritable } from '../../db/helpers.js';
 import {
   requirementTests,
@@ -14,9 +14,11 @@ import {
 import { notFound, ruleViolation } from '../../http/errors.js';
 import { findRunDetail, listRuns } from './runs.repository.js';
 
-// Test runs: start a run (FR-18) and read runs (FR-18, FR-24). Owner: stream D.
+// Test runs: start a run (FR-18), record step results, complete or abort a run (FR-19), and read
+// runs (FR-18, FR-24). Owner: stream D.
 // Runs and step results are never deleted, and a finished run is never edited (FR-24).
-// Writes follow the locking protocol in docs/INVARIANTS.md 22-25: project -> test case -> sprint.
+// Writes follow the locking protocol in docs/INVARIANTS.md 22-25: project -> test case -> sprint,
+// and project -> run row for the writes to a run.
 
 /**
  * Starts a run of a test case, in one transaction:
@@ -106,6 +108,87 @@ export async function startRun(db: Db, testCaseId: string, input: StartRunInput)
 
     return (await findRunDetail(tx, runId))!;
   });
+}
+
+/**
+ * Records the result of one step of a run in progress (PUT /runs/:runId/steps/:position).
+ * Recording a step again overwrites its result while the run is in progress (Q18).
+ * A failed step needs an actual result (E16): the shared contract refuses it (400), the database check backs it up.
+ */
+export async function recordStepResult(
+  db: Db,
+  runId: string,
+  position: number,
+  input: RecordStepResultInput,
+): Promise<TestRunDetail> {
+  return db.transaction(async (tx) => {
+    await lockRunInProgress(tx, runId);
+    const [recorded] = await tx
+      .update(stepResults)
+      .set({
+        outcome: input.outcome,
+        actualResult: input.actualResult,
+        comment: input.comment,
+        recordedBy: input.recordedBy,
+        recordedAt: sql`now()`,
+      })
+      .where(and(eq(stepResults.runId, runId), eq(stepResults.position, position)))
+      .returning({ id: stepResults.id });
+    if (!recorded) throw notFound('Step');
+    return (await findRunDetail(tx, runId))!;
+  });
+}
+
+/** Completes a run in progress (POST /runs/:runId/complete); only when every step is recorded (Q19). */
+export async function completeRun(db: Db, runId: string): Promise<TestRunDetail> {
+  return db.transaction(async (tx) => {
+    await lockRunInProgress(tx, runId);
+    const [unrecorded] = await tx
+      .select({ n: count() })
+      .from(stepResults)
+      .where(and(eq(stepResults.runId, runId), isNull(stepResults.outcome)));
+    if (unrecorded!.n > 0) {
+      throw ruleViolation(`Record every step before completing the run (${unrecorded!.n} not recorded)`);
+    }
+    return finishRun(tx, runId, 'completed');
+  });
+}
+
+/** Aborts a run in progress (POST /runs/:runId/abort). Unrecorded steps stay unrecorded; the run no longer counts (E5). */
+export async function abortRun(db: Db, runId: string): Promise<TestRunDetail> {
+  return db.transaction(async (tx) => {
+    await lockRunInProgress(tx, runId);
+    return finishRun(tx, runId, 'aborted');
+  });
+}
+
+/**
+ * The start of every write to a run (Q20, INVARIANTS 22-23):
+ * 1. unlocked read of the run's project (404 if the run is missing);
+ * 2. the project through assertProjectWritable (FOR NO KEY UPDATE; 422 if archived, E17);
+ * 3. the run row FOR NO KEY UPDATE, and its state read under that lock: a run finished by a concurrent
+ *    request is seen as finished here, so a finished run is never changed (422).
+ */
+async function lockRunInProgress(tx: Tx, runId: string): Promise<void> {
+  const [found] = await tx.select({ projectId: testRuns.projectId }).from(testRuns).where(eq(testRuns.id, runId));
+  if (!found) throw notFound('Run');
+  await assertProjectWritable(tx, found.projectId);
+  const [run] = await tx
+    .select({ state: testRuns.state })
+    .from(testRuns)
+    .where(eq(testRuns.id, runId))
+    .for('no key update');
+  // Runs are never deleted, so the row read in step 1 is still there.
+  if (run!.state !== 'in_progress') throw ruleViolation(`Run is ${run!.state}: a finished run cannot be changed`);
+}
+
+async function finishRun(tx: Tx, runId: string, state: 'completed' | 'aborted'): Promise<TestRunDetail> {
+  await tx
+    .update(testRuns)
+    // greatest(): finishedAt is never before startedAt (database check), even if startedAt came from another clock.
+    .set({ state, finishedAt: sql`greatest(now(), ${testRuns.startedAt})` })
+    .where(eq(testRuns.id, runId));
+  return (await findRunDetail(tx, runId))!;
 }
 
 /** One run with its step results (GET /runs/:runId). 404 if missing. Readable in archived projects too. */
