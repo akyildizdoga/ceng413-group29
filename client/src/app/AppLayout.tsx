@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { APP_NAME, appInfoSchema } from '@ripple/shared';
 import { Link, NavLink, Outlet, useParams } from 'react-router';
@@ -134,6 +134,37 @@ function MenuIcon({ className = 'h-5 w-5' }: IconProps) {
   );
 }
 
+function MoonIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path d="M20 15.4A8.5 8.5 0 0 1 8.6 4a8.5 8.5 0 1 0 11.4 11.4Z" />
+    </svg>
+  );
+}
+
+function SunIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41" />
+    </svg>
+  );
+}
+
 function RippleMark() {
   return (
     <div className="grid h-7 w-7 place-items-center rounded-full border-2 border-teal-500">
@@ -152,7 +183,7 @@ const icons = {
 };
 
 function navStyle(active: boolean) {
-  return `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`;
+  return `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'}`;
 }
 
 function ProjectNavigation({ onNavigate }: { onNavigate: () => void }) {
@@ -216,15 +247,34 @@ function ProjectNavigation({ onNavigate }: { onNavigate: () => void }) {
 
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    const saved = localStorage.getItem('ripple-theme');
+    if (saved === 'dark') return true;
+    if (saved === 'light') return false;
+    return typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
+  });
   const meta = useQuery({
     queryKey: ['meta'],
     queryFn: () => apiGet('/api/v1/meta', appInfoSchema),
     staleTime: 30_000,
   });
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+  }, [darkMode]);
+
+  const toggleTheme = () => {
+    setDarkMode((current) => {
+      const next = !current;
+      localStorage.setItem('ripple-theme', next ? 'dark' : 'light');
+      document.documentElement.classList.toggle('dark', next);
+      return next;
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="relative flex h-14 items-center border-b border-slate-200 bg-white px-5">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="relative flex h-14 items-center border-b border-slate-200 bg-white px-5 dark:border-slate-800 dark:bg-slate-950">
         <Button
           variant="ghost"
           size="sm"
@@ -243,14 +293,24 @@ export function AppLayout() {
 
       <div className="min-h-[calc(100vh-3.5rem)] lg:flex">
         <aside
-          className={`${mobileOpen ? 'block' : 'hidden'} shrink-0 border-b border-slate-200 bg-white p-4 lg:block lg:w-56 lg:border-r lg:border-b-0`}
+          className={`${mobileOpen ? 'block' : 'hidden'} shrink-0 border-b border-slate-200 bg-white p-4 lg:flex lg:w-56 lg:flex-col lg:border-r lg:border-b-0 dark:border-slate-800 dark:bg-slate-950`}
         >
           <ProjectNavigation onNavigate={() => setMobileOpen(false)} />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleTheme}
+            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="mt-auto w-full justify-start gap-3 text-slate-600 dark:text-slate-300"
+          >
+            {darkMode ? <SunIcon /> : <MoonIcon />}
+            {darkMode ? 'Light mode' : 'Dark mode'}
+          </Button>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <Outlet />
-          <footer className="mx-auto w-full max-w-[920px] border-t border-slate-200 bg-white px-5 py-4 text-xs text-slate-500">
+          <footer className="mx-auto w-full max-w-[920px] border-t border-slate-200 bg-white px-5 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
             {meta.isLoading && <span className="text-slate-400">Checking system status…</span>}
             {meta.isError && <span className="text-amber-700">Server unreachable</span>}
             {meta.data && (
