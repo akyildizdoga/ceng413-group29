@@ -1,10 +1,11 @@
 import { useLayoutEffect, useState } from 'react';
 
-const preferenceKey = 'ripple.theme';
+const preferenceKey = 'ripple-theme';
+const legacyKey = 'ripple.theme';
 
 function initialTheme() {
   try {
-    const saved = window.localStorage.getItem(preferenceKey);
+    const saved = window.localStorage.getItem(preferenceKey) ?? window.localStorage.getItem(legacyKey);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     // Some browsers block storage in private sessions.
@@ -18,8 +19,17 @@ export function ThemeToggle() {
   const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    document.documentElement.classList.toggle('dark', dark);
+    // Migrate the workspace preference once, without persisting a system default.
+    try {
+      if (localStorage.getItem(legacyKey) !== null) {
+        localStorage.setItem(preferenceKey, theme);
+        localStorage.removeItem(legacyKey);
+      }
+    } catch {
+      // Storage may be read-only.
+    }
+  }, [dark, theme]);
 
   function toggle() {
     const next = dark ? 'light' : 'dark';

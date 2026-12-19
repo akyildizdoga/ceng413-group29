@@ -6,6 +6,13 @@ Short entries; supersede instead of stacking.
 
 - **HTTP → HTTPS redirect (pending, found 2026-12-14):** the public URL answers plain `http://` with 200 instead of redirecting to HTTPS. The redirect belongs at the platform edge (Cloudflare / VibeHub ingress), so the question for the instructor / platform team is whether it can be enabled for our domain. Until answered: no application-level redirect (it would need `trust proxy` and an exception for the probes). The app already sends HSTS and `upgrade-insecure-requests`, which protect browsers after their first HTTPS visit. Revisit before adding login (passwords or session cookies must never travel over plain HTTP).
 
+## 2026-12-18 — Stream C links and test-case copies
+
+- New requirement ↔ test links are refused with `422 RULE_VIOLATION` if either record is archived. Cross-project links are refused. Existing links remain visible for archived records and can be explicitly removed in a writable project.
+- Test-case copy keeps the existing `copyTestCaseSchema` and `includeLinks` field unchanged. `includeLinks: false` copies the test case and ordered steps only; `includeLinks: true` also copies current requirement links, but only for requirements that are not archived.
+- Copy responses include `requirementIds` containing the links actually copied, so skipped archived requirements are visible. Execution history is never copied.
+- Archived test cases cannot be copied (`422 RULE_VIOLATION`). Copies receive a new key, start unarchived, use `"<original title> (copy)"`, and truncate the title as necessary to the existing title limit.
+
 ## 2026-12-18 — Shared frontend shell (F-02b)
 
 - **Routing:** React Router owns the exact route table in `client/src/app/routes.tsx`; stream folders own their page components.

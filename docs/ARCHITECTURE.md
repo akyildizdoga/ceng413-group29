@@ -12,6 +12,8 @@ Feature modules are Express routers mounted under `/api/v1` by `app.ts`; each re
 
 The client uses React Router for the shared route table and TanStack Query for API state. `AppLayout` owns the responsive shell, project navigation and `/api/v1/meta` footer. Dashboard, project, epic and requirement routes load on demand. Workspace search and metrics reuse project queries. Feature pages are added in their stream folders; A2 provides only the shared shell and cross-stream placeholders. Status screens use `useStatusQuery` (five-second polling while visible), while local mutations call `invalidateProject` for immediate refresh.
 
+The header `ThemeToggle` applies Tailwind’s `.dark` class on the document root. The `ripple-theme` preference takes priority over the legacy `ripple.theme` value and the system default.
+
 Startup: load config from env → create pg pool → listen on `PORT` (default 8080) → apply migrations (advisory lock, retried while the database starts) → mark ready. `/readyz` is 503 until then, and again from the moment `SIGTERM` arrives; shutdown drains requests, closes the pool and exits within `SHUTDOWN_TIMEOUT_MS`.
 
 State: none on container disk. All data lives in PostgreSQL via `DATABASE_URL` (tables: `DATA_MODEL.md`). Live updates (FR-23): the client polls every 5 s (`STATUS_POLL_INTERVAL_MS`) and refetches after its own changes — no extra component, works with any number of replicas. SSE is optional.

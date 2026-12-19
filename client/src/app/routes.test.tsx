@@ -146,6 +146,7 @@ describe('application routes', () => {
     const nav = within(screen.getByRole('navigation', { name: 'Project navigation' }));
     expect(nav.getAllByRole('link')).toHaveLength(6);
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    expect(screen.getAllByRole('button', { name: /Switch to (light|dark) mode/ })).toHaveLength(1);
     fireEvent.click(nav.getByRole('link', { name: 'Requirements' }));
     expect(await screen.findByText('Active requirements grouped by project.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
