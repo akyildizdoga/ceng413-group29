@@ -18,13 +18,8 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatDateTime } from '../../components/ui/formatDateTime';
 import { useProject } from '../projects/queries';
 import { useEpics } from '../epics/queries';
-import {
-  requirementInputSchemas,
-  useCreateRequirement,
-  useAssignSprint,
-  useRequirements,
-  useSprintsForFilter,
-} from './queries';
+import { requirementInputSchemas, useCreateRequirement, useAssignSprint, useRequirements } from './queries';
+import { useSprints } from '../sprints/queries';
 
 export function RequirementsPage() {
   const { projectId } = useParams();
@@ -47,7 +42,7 @@ export function RequirementsPage() {
   const requirementsQuery = useRequirements(project, query);
   const rows = filterLinks(requirementsQuery.data ?? [], linked);
   const epicsQuery = useEpics(project, false);
-  const sprintsQuery = useSprintsForFilter(project);
+  const sprintsQuery = useSprints(project);
   const createRequirement = useCreateRequirement(project);
 
   const currentProject = useProject(project);

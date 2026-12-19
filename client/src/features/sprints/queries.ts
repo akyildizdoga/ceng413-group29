@@ -61,13 +61,19 @@ export function useSprint(projectId: string, sprintId: string) {
   });
 }
 
-/** The sprint's requirements with their current derived status; polls while the tab is visible. */
-export function useSprintRequirements(projectId: string, sprintId: string) {
-  return useStatusQuery({
+/** Query options for a sprint's requirements; reusable with useQueries and the status-polling hook. */
+export function sprintRequirementsQuery(projectId: string, sprintId: string) {
+  return {
     queryKey: sprintRequirementsKey(projectId, sprintId),
     queryFn: () => apiGet(`/api/v1/sprints/${sprintId}/requirements`, requirementWithStatusSchema.array()),
     enabled: Boolean(projectId && sprintId),
-  });
+    staleTime: 30_000,
+  };
+}
+
+/** The sprint's requirements with their current derived status; polls while the tab is visible. */
+export function useSprintRequirements(projectId: string, sprintId: string) {
+  return useStatusQuery(sprintRequirementsQuery(projectId, sprintId));
 }
 
 /**

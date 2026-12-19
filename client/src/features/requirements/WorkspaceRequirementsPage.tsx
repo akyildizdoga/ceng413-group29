@@ -1,14 +1,15 @@
 import { useQueries } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PriorityBadge } from '../../components/ui/PriorityBadge';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { ViewSwitcher } from '../../components/ui/ViewSwitcher';
 import { useProjects } from '../projects/queries';
 import { epicsQuery } from '../epics/queries';
+import { sprintsQuery } from '../sprints/queries';
 import { RequirementFilters, filterLinks, type LibraryFilters } from './RequirementFilters';
 import { RequirementTable } from './RequirementTable';
-import { requirementsQuery, sprintsQuery } from './queries';
+import { requirementsQuery } from './queries';
 import { statusRefetchInterval } from '../../api/useStatusQuery';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -18,15 +19,30 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { PageShell } from '../../components/ui/PageShell';
 import { projectPath } from '../../app/projectSections';
+import type { Project } from '@ripple/shared';
+
+const EMPTY_PROJECTS: Project[] = [];
 
 export function WorkspaceRequirementsPage() {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const projects = useProjects(false);
-  const activeProjects = projects.data ?? [];
+  const activeProjects = projects.data ?? EMPTY_PROJECTS;
+  const createRequested = params.get('create') === '1';
   const [filters, setFilters] = useState<LibraryFilters>({ includeArchived: false });
   const [table, setTable] = useState(true);
-  const [showProjectPicker, setShowProjectPicker] = useState(false);
+  const [showProjectPickerState, setShowProjectPicker] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const selectedProject = selectedProjectId || activeProjects[0]?.id || '';
+  const showProjectPicker = (showProjectPickerState || createRequested) && activeProjects.length > 1;
+
+  useEffect(() => {
+    if (!createRequested || !projects.isSuccess) return;
+    const firstProject = activeProjects[0];
+    if (activeProjects.length === 1 && firstProject) {
+      void navigate(projectPath(firstProject.id, 'requirements') + '?create=1', { replace: true });
+    }
+  }, [activeProjects, createRequested, navigate, projects.isSuccess]);
   const { linked, ...queryFilter } = filters;
   const requirementQueries = useQueries({
     queries: activeProjects.map((project) => ({
@@ -62,9 +78,23 @@ export function WorkspaceRequirementsPage() {
   }
 
   function continueCreate() {
-    if (!selectedProjectId) return;
-    void navigate(projectPath(selectedProjectId, 'requirements') + '?create=1');
+    if (!selectedProject) return;
+    void navigate(projectPath(selectedProject, 'requirements') + '?create=1');
     setShowProjectPicker(false);
+  }
+
+  function cancelProjectPicker() {
+    setShowProjectPicker(false);
+    if (createRequested) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete('create');
+          return next;
+        },
+        { replace: true },
+      );
+    }
   }
 
   return (
@@ -95,7 +125,13 @@ export function WorkspaceRequirementsPage() {
             </div>
           </div>
           {rows.length && table ? (
-            <RequirementTable items={rows} epics={epics} projects={activeProjects} sprints={sprints} />
+            <RequirementTable
+              items={rows}
+              epics={epics}
+              projects={activeProjects}
+              sprints={sprints}
+              selectedSprint={filters.sprintId}
+            />
           ) : rows.length ? (
             <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
               {rows.map((row) => {
@@ -123,12 +159,12 @@ export function WorkspaceRequirementsPage() {
         </Card>
       )}
       {showProjectPicker && (
-        <Dialog title="Choose a project" onClose={() => setShowProjectPicker(false)}>
+        <Dialog title="Choose a project" onClose={cancelProjectPicker}>
           <label className="text-sm font-semibold text-slate-700">
             Project
             <select
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={selectedProjectId}
+              value={selectedProject}
               onChange={(event) => setSelectedProjectId(event.target.value)}
             >
               {activeProjects.map((project) => (
@@ -139,10 +175,10 @@ export function WorkspaceRequirementsPage() {
             </select>
           </label>
           <div className="mt-5 flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setShowProjectPicker(false)}>
+            <Button variant="secondary" onClick={cancelProjectPicker}>
               Cancel
             </Button>
-            <Button disabled={!selectedProjectId} onClick={continueCreate}>
+            <Button disabled={!selectedProject} onClick={continueCreate}>
               Continue
             </Button>
           </div>

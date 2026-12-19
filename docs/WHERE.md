@@ -61,6 +61,23 @@ client/src/
   test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock
   test/setup.ts             Testing Library setup
 
+## Sprint hooks for other streams
+
+Import from `client/src/features/sprints/queries.ts` (e.g. `import { useActiveSprint } from '../sprints/queries'` inside `client/src/features/<x>/`). Read sprints only through these, so every screen shares one cache entry and one request.
+
+| Export                                       | Returns                                                                                                  |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `useSprints(projectId)`                      | `useQuery` result with `Sprint[]` (`GET /projects/:projectId/sprints`)                                   |
+| `useActiveSprint(projectId, { enabled? })`   | the same query with `select: selectActiveSprint`: the Active sprint or `null`                            |
+| `sprintsQuery(projectId)`                    | `{ queryKey, queryFn }` for `useQuery`, `useStatusQuery` or prefetching                                  |
+| `selectActiveSprint(sprints)`                | pure: the Active sprint (at most one, E13) or `null`                                                     |
+| `sprintsKey(projectId)`                      | `['projects', projectId, 'sprints']` = `[...projectKey(projectId), 'sprints']` (the key B's filter uses) |
+| `sprintKey(projectId, sprintId)`             | `[...sprintsKey(projectId), sprintId]`                                                                   |
+| `sprintRequirementsKey(projectId, sprintId)` | `[...sprintKey(projectId, sprintId), 'requirements']`                                                    |
+| `sprintRequirementsQuery(projectId, sprintId)` | query options for the shared sprint membership request; used by `useSprintRequirements` and table views |
+
+After any write, call `invalidateProject(queryClient, projectId)` (`client/src/api/queryKeys.ts`); never invalidate sprint keys by hand (`docs/MODULES.md` § Live updates).
+
 .github/workflows/          ci.yml (checks, tests, image build + scan), security.yml (secrets, audit, CodeQL, dependency review)
 Dockerfile                  Multi-stage image; runtime is non-root Node 24 Alpine on port 8080
 compose.yaml                Local Postgres for development (not used on VibeHub)

@@ -11,7 +11,8 @@ import {
 import { PriorityBadge } from '../../components/ui/PriorityBadge';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useQueries } from '@tanstack/react-query';
-import { linkedTestCountQuery, sprintMembersQuery } from './queries';
+import { sprintRequirementsQuery } from '../sprints/queries';
+import { linkedTestCountQuery } from './queries';
 
 const columns = ['Project Name', 'ID', 'Requirement', 'Epic', 'Sprint', 'Priority', 'Linked tests', 'Status'] as const;
 type Column = (typeof columns)[number];
@@ -43,7 +44,7 @@ export function RequirementTable({
   // A requirement may have several completed sprints but only one open membership.
   const open = sprints.filter((s) => (!projectId || s.projectId === projectId) && s.state !== 'completed');
   const memberships = useQueries({
-    queries: selectedSprint || !items.length ? [] : open.map((s) => sprintMembersQuery(s.projectId, s.id)),
+    queries: selectedSprint || !items.length ? [] : open.map((s) => sprintRequirementsQuery(s.projectId, s.id)),
   });
   const sprintNames = new Map<string, string>();
   memberships.forEach((query, i) => query.data?.forEach((row) => sprintNames.set(row.id, open[i]!.name)));

@@ -93,6 +93,64 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { name: 'Requirements' })).toBeInTheDocument();
   });
 
+  it('routes the workspace Dashboard create shortcut into the project requirement form', async () => {
+    const projectIds = ['0b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f', '1b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f'];
+    const epicId = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url === '/api/v1/meta')
+        return Promise.resolve(Response.json({ name: 'Ripple', version: '1.2.3', database: 'up' }));
+      if (url === '/api/v1/projects')
+        return Promise.resolve(
+          Response.json(
+            projectIds.map((id, index) => ({
+              id,
+              key: `RIP${index + 1}`,
+              name: `Project ${index + 1}`,
+              description: '',
+              archivedAt: null,
+              createdAt: '2026-12-18T12:00:00Z',
+              updatedAt: '2026-12-18T12:00:00Z',
+            })),
+          ),
+        );
+      if (url === `/api/v1/projects/${projectIds[0]}/epics`)
+        return Promise.resolve(
+          Response.json([
+            {
+              id: epicId,
+              projectId: projectIds[0],
+              key: 'RIP1-EP-001',
+              title: 'Workspace epic',
+              description: '',
+              priority: 'medium',
+              position: 0,
+              archivedAt: null,
+              createdAt: '2026-12-18T12:00:00Z',
+              updatedAt: '2026-12-18T12:00:00Z',
+            },
+          ]),
+        );
+      return Promise.resolve(Response.json([]));
+    });
+
+    const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/'] });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ Create requirement' }));
+    const picker = await screen.findByRole('dialog', { name: 'Choose a project' });
+    fireEvent.change(within(picker).getByLabelText('Project'), { target: { value: projectIds[0] } });
+    fireEvent.click(within(picker).getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Create requirement' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/projects/${projectIds[0]}/requirements`);
+    expect(router.state.location.search).toBe('?create=1');
+  });
+
   it('uses the previous overview visual layout without mock counts', async () => {
     mockFetchJson({ name: 'Ripple', version: '1.2.3', database: 'up' });
     const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/projects/p1'] });

@@ -7,7 +7,6 @@ import {
   requirementFilterSchema,
   requirementSchema,
   requirementWithStatusSchema,
-  sprintSchema,
   testCaseWithStatusSchema,
   updateRequirementSchema,
   type AcceptanceCriterionInput,
@@ -63,18 +62,6 @@ export function useRequirement(projectId: string, requirementId: string) {
   });
 }
 
-export function sprintsQuery(projectId: string) {
-  return {
-    queryKey: [...projectKey(projectId), 'sprints'],
-    queryFn: () => apiGet(`/api/v1/projects/${projectId}/sprints`, sprintSchema.array()),
-    enabled: Boolean(projectId),
-  };
-}
-
-export function useSprintsForFilter(projectId: string) {
-  return useQuery(sprintsQuery(projectId));
-}
-
 export function useAssignSprint(projectId: string) {
   const client = useQueryClient();
   return useMutation({
@@ -82,14 +69,6 @@ export function useAssignSprint(projectId: string) {
       apiSend('PUT', `/api/v1/sprints/${sprintId}/requirements/${requirementId}`, undefined, emptySchema),
     onSuccess: () => invalidateProject(client, projectId),
   });
-}
-
-export function sprintMembersQuery(projectId: string, sprintId: string) {
-  return {
-    queryKey: [...projectKey(projectId), 'sprints', sprintId, 'requirements'],
-    queryFn: () => apiGet(`/api/v1/sprints/${sprintId}/requirements`, requirementWithStatusSchema.array()),
-    staleTime: 30000,
-  };
 }
 
 export function useCreateRequirement(projectId: string) {

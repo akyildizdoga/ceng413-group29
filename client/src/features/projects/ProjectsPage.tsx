@@ -3,7 +3,8 @@ import { useQueries } from '@tanstack/react-query';
 import { epicsQuery } from '../epics/queries';
 import { RequirementFilters, filterLinks, type LibraryFilters } from '../requirements/RequirementFilters';
 import { RequirementTable } from '../requirements/RequirementTable';
-import { useRequirements, useSprintsForFilter } from '../requirements/queries';
+import { useRequirements } from '../requirements/queries';
+import { useSprints } from '../sprints/queries';
 import { ProjectMetrics } from './ProjectMetrics';
 import { ViewSwitcher } from '../../components/ui/ViewSwitcher';
 import { Dialog } from '../../components/ui/Dialog';
@@ -39,7 +40,7 @@ function ProjectRequirements({
 }) {
   const { linked, ...query } = filters;
   const requirements = useRequirements(projectId, query);
-  const sprints = useSprintsForFilter(projectId);
+  const sprints = useSprints(projectId);
   if (requirements.isError) return <ErrorMessage error={requirements.error} />;
   if (!requirements.data) return <LoadingState label="Loading requirements…" />;
   const rows = filterLinks(requirements.data, linked);

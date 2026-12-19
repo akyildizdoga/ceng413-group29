@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query';
 import { epicsQuery } from '../epics/queries';
-import { sprintsQuery } from '../requirements/queries';
+import { sprintsQuery } from '../sprints/queries';
 import { formatDateTime } from '../../components/ui/formatDateTime';
 import { Link, useNavigate, useParams } from 'react-router';
 import { projectPath } from '../../app/projectSections';
