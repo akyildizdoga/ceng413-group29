@@ -40,7 +40,10 @@ WORKDIR /app
 # Remove this step once a base digest ships busybox >= 1.38.0-r12 (docs/DECISIONS.md).
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
  && for pkg in busybox busybox-binsh ssl_client; do \
-      version="$(apk query --fields version "$pkg" | sed -n 's/^Version: //p')"; \
+      version="$(apk query --installed --fields version "$pkg" | sed -n 's/^Version: //p')"; \
+      if [ -z "$version" ]; then \
+        echo "ERROR: $pkg is not installed or its version could not be read (CVE-2026-124747 check)." >&2; exit 1; \
+      fi; \
       case "$(apk version -t "$version" 1.38.0-r12)" in \
         '>'|'=') ;; \
         *) echo "ERROR: $pkg '$version' < 1.38.0-r12 (CVE-2026-124747); no fix in the Alpine index for $(apk --print-arch) yet. Build with --platform linux/amd64 (docs/DECISIONS.md)." >&2; exit 1 ;; \
