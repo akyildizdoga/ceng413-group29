@@ -111,26 +111,46 @@ describe('application routes', () => {
 
   it('keeps all sections available on the projects page and remembers the selected destination', async () => {
     const id = '0b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f';
-    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
-      Promise.resolve(
-        Response.json(
-          String(input) === '/api/v1/projects'
-            ? [
-                {
-                  id,
-                  key: 'RIP',
-                  name: 'Workspace',
-                  description: '',
-                  archivedAt: null,
-                  createdAt: '2026-12-18T12:00:00Z',
-                  updatedAt: '2026-12-18T12:00:00Z',
-                },
-              ]
-            : { name: 'Ripple', version: '1.2.3', database: 'up' },
-        ),
-      ),
-    );
-    const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/'] });
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url === '/api/v1/projects')
+        return Promise.resolve(
+          Response.json([
+            {
+              id,
+              key: 'RIP',
+              name: 'Workspace',
+              description: '',
+              archivedAt: null,
+              createdAt: '2026-12-18T12:00:00Z',
+              updatedAt: '2026-12-18T12:00:00Z',
+            },
+          ]),
+        );
+      if (url === '/api/v1/meta')
+        return Promise.resolve(Response.json({ name: 'Ripple', version: '1.2.3', database: 'up' }));
+      if (url === `/api/v1/projects/${id}/requirements`)
+        return Promise.resolve(
+          Response.json([
+            {
+              id: crypto.randomUUID(),
+              projectId: id,
+              epicId: crypto.randomUUID(),
+              key: 'RIP-REQ-001',
+              title: 'Workspace requirement',
+              description: '',
+              priority: 'medium',
+              status: 'no_tests',
+              archivedAt: null,
+              createdAt: '2026-12-18T12:00:00Z',
+              updatedAt: '2026-12-18T12:00:00Z',
+              linkedTestCount: 0,
+            },
+          ]),
+        );
+      return Promise.resolve(Response.json([]));
+    });
+    const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/?section=projects'] });
     render(
       <QueryClientProvider client={createQueryClient()}>
         <RouterProvider router={router} />
@@ -143,84 +163,106 @@ describe('application routes', () => {
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     const dialog = await screen.findByRole('dialog', { name: 'Search workspace' });
     fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: 'rip' } });
-    expect(within(dialog).getByRole('link', { name: /Workspace/ })).toHaveAttribute('href', '/projects/' + id);
+    expect(
+      within(dialog)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toContain('/projects/' + id);
     fireEvent.click(within(dialog).getByLabelText('Close dialog'));
     const nav = within(screen.getByRole('navigation', { name: 'Project navigation' }));
     expect(nav.getAllByRole('link')).toHaveLength(6);
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
     expect(screen.getAllByRole('button', { name: /Switch to (light|dark) mode/ })).toHaveLength(1);
     fireEvent.click(nav.getByRole('link', { name: 'Requirements' }));
-    expect(await screen.findByText('Active requirements grouped by project.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Requirements' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'All requirements' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('link', { name: 'Workspace' })).toHaveAttribute(
-      'href',
-      '/projects/' + id + '/requirements',
-    );
+    expect(await screen.findByText('Workspace requirement')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Project Name/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'All projects' }));
     expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument();
   });
 
-  it.each([
-    ['epics', 'epic'],
-    ['requirements', 'requirement'],
-  ])('opens the %s form for the selected project', async (section, item) => {
-    const id = '0b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f';
-    const project = {
-      id,
-      key: 'RIP',
-      name: 'Workspace',
-      description: '',
-      archivedAt: null,
-      createdAt: '2026-12-18T12:00:00Z',
-      updatedAt: '2026-12-18T12:00:00Z',
-    };
-    const recordId = crypto.randomUUID();
-    const record = {
-      id: recordId,
-      projectId: id,
-      title: 'Visible record',
-      description: '',
-      priority: 'high',
-      archivedAt: null,
-      createdAt: project.createdAt,
-      updatedAt: project.updatedAt,
-      ...(section === 'epics'
-        ? { key: 'RIP-EP-001', position: 1 }
-        : { key: 'RIP-REQ-001', epicId: crypto.randomUUID(), status: 'no_tests' }),
-    };
-    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
-      const url = String(input);
-      if (url === `/api/v1/projects/${id}/${section}`) return Promise.resolve(Response.json([record]));
-      if (url === '/api/v1/projects')
-        return Promise.resolve(
-          Response.json([project, { ...project, id: crypto.randomUUID(), key: 'AB', name: 'Other' }]),
-        );
-      if (url === '/api/v1/meta')
-        return Promise.resolve(Response.json({ name: 'Ripple', version: '1.2.3', database: 'up' }));
-      return Promise.resolve(Response.json([]));
-    });
-    const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/?section=' + section] });
-    render(
-      <QueryClientProvider client={createQueryClient()}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
-    expect(await screen.findByRole('link', { name: /Visible record/ })).toHaveAttribute(
-      'href',
-      `/projects/${id}/${section}` + (section === 'epics' ? '?epic=' : '/') + recordId,
-    );
-    expect(await screen.findByText(`No active ${item}s.`)).toBeInTheDocument();
-    await screen.findByRole('link', { name: 'Workspace' });
-    expect(screen.queryByRole('button', { name: '+ Create project' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '+ Create ' + item }));
-    fireEvent.click(screen.getByRole('link', { name: 'Workspace' }));
-    if (section === 'requirements') {
-      fireEvent.click(await screen.findByRole('link', { name: 'Create epic →' }));
-    }
-    expect(await screen.findByRole('button', { name: 'Create epic' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/projects/' + id + '/epics');
-  });
+  it.each(['epics', 'requirements'])(
+    'opens the workspace %s view and keeps project-scoped creation available',
+    async (section) => {
+      const id = '0b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f';
+      const project = {
+        id,
+        key: 'RIP',
+        name: 'Workspace',
+        description: '',
+        archivedAt: null,
+        createdAt: '2026-12-18T12:00:00Z',
+        updatedAt: '2026-12-18T12:00:00Z',
+      };
+      const recordId = crypto.randomUUID();
+      const record = {
+        id: recordId,
+        projectId: id,
+        title: 'Visible record',
+        description: '',
+        priority: 'high',
+        archivedAt: null,
+        createdAt: project.createdAt,
+        updatedAt: project.updatedAt,
+        ...(section === 'epics'
+          ? { key: 'RIP-EP-001', position: 1 }
+          : { key: 'RIP-REQ-001', epicId: crypto.randomUUID(), status: 'no_tests' }),
+      };
+      vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+        const url = String(input);
+        if (url === '/api/v1/projects')
+          return Promise.resolve(
+            Response.json([project, { ...project, id: crypto.randomUUID(), key: 'AB', name: 'Other' }]),
+          );
+        if (url === `/api/v1/projects/${id}`) return Promise.resolve(Response.json(project));
+        if (url === `/api/v1/projects/${id}/epics?includeArchived=true`)
+          return Promise.resolve(Response.json(section === 'epics' ? [record] : []));
+        if (url === `/api/v1/projects/${id}/requirements`)
+          return Promise.resolve(Response.json(section === 'requirements' ? [record] : []));
+        if (url === `/api/v1/projects/${id}/sprints`) return Promise.resolve(Response.json([]));
+        if (url === '/api/v1/meta')
+          return Promise.resolve(Response.json({ name: 'Ripple', version: '1.2.3', database: 'up' }));
+        return Promise.resolve(Response.json([]));
+      });
+      const router = createMemoryRouter(appRouteObjects, { initialEntries: ['/?section=' + section] });
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>,
+      );
+      if (section === 'epics') {
+        expect(await screen.findByRole('heading', { name: 'Epic List' })).toBeInTheDocument();
+        expect(await screen.findByText('Visible record')).toBeInTheDocument();
+        expect(screen.getByText('Workspace')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: '+ Create epic' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Create epic' });
+        expect(within(dialog).getByRole('combobox', { name: 'Project' })).toHaveValue(id);
+        expect(within(dialog).getByRole('option', { name: 'AB — Other' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/');
+        expect(router.state.location.search).toBe('?section=epics');
+        return;
+      }
+
+      expect(await screen.findByRole('link', { name: /Visible record/ })).toHaveAttribute(
+        'href',
+        `/projects/${id}/requirements/${recordId}`,
+      );
+      expect(screen.getByRole('heading', { name: 'All requirements' })).toBeInTheDocument();
+      expect(screen.queryByText('No active requirements.')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '+ Create requirement' }));
+      const projectPicker = await screen.findByRole('dialog', { name: 'Choose a project' });
+      expect(within(projectPicker).getByRole('combobox', { name: 'Project' })).toHaveValue(id);
+      fireEvent.click(within(projectPicker).getByRole('button', { name: 'Continue' }));
+      expect(
+        await screen.findByText('Every requirement belongs to an epic. Create an epic first.'),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('link', { name: 'Create epic →' }));
+      expect(await screen.findByRole('button', { name: 'Save Epic' })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/projects/' + id + '/epics');
+    },
+  );
 
   it('shows the six project navigation links on nested project routes', async () => {
     mockFetchJson({ name: 'Ripple', version: '1.2.3', database: 'up' });

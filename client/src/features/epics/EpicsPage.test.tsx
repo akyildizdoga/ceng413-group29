@@ -106,7 +106,10 @@ describe('EpicsPage', () => {
     );
     await screen.findByText('Last');
     expect(screen.queryByText('Hidden')).not.toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: '↓' })[0]!);
+    const dataTransfer = { setData: vi.fn() };
+    fireEvent.dragStart(screen.getAllByTitle('Drag to reorder')[0]!, { dataTransfer });
+    fireEvent.dragOver(screen.getByText('Last'), { dataTransfer });
+    fireEvent.drop(screen.getByText('Last'), { dataTransfer });
     await vi.waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
         `/api/v1/projects/${epic.projectId}/epics/order`,
@@ -142,7 +145,7 @@ describe('EpicsPage', () => {
 
   it('creates an epic through the API', async () => {
     let getCount = 0;
-    vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
       if (String(_input).endsWith(epic.projectId))
         return Promise.resolve(Response.json({ ...epic, id: epic.projectId, key: 'RIP', name: 'Ripple' }));
       if (String(_input).endsWith('/requirements')) return Promise.resolve(Response.json([]));
@@ -159,8 +162,8 @@ describe('EpicsPage', () => {
 
     expect(await screen.findByText('No epics loaded')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Create epic' }));
-    const form = screen.getByRole('button', { name: 'Create epic' }).closest('form')!;
-    expect(await screen.findByText('RIP · Ripple')).toBeInTheDocument();
+    const form = screen.getByRole('button', { name: 'Save Epic' }).closest('form')!;
+    expect(await screen.findByText('RIP — Ripple')).toBeInTheDocument();
     fireEvent.change(within(form).getByLabelText('Title'), {
       target: { value: 'Project management' },
     });
@@ -168,8 +171,17 @@ describe('EpicsPage', () => {
     fireEvent.change(within(form).getByLabelText('Description'), {
       target: { value: 'Create and manage projects.' },
     });
-    fireEvent.click(within(form).getByRole('button', { name: 'Create epic' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Save Epic' }));
 
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        `/api/v1/projects/${epic.projectId}/epics`,
+        expect.objectContaining({
+          method: 'POST',
+          body: JSON.stringify({ title: epic.title, description: epic.description, priority: epic.priority }),
+        }),
+      ),
+    );
     expect(await screen.findByText('Project management')).toBeInTheDocument();
   });
 });
