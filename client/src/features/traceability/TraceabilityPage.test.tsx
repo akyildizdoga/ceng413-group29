@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -31,9 +31,8 @@ const project = {
   updatedAt: '2026-12-18T12:00:00Z',
 };
 
-function renderTraceability(path = `/projects/${projectId}/traceability`) {
+function renderTraceability(path = `/projects/${projectId}/traceability`, queryClient = createQueryClient()) {
   const router = createMemoryRouter(appRouteObjects, { initialEntries: [path] });
-  const queryClient = createQueryClient();
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -393,7 +392,8 @@ describe('TraceabilityPage', () => {
 
   it('shows membership and run-history errors instead of missing or unexecuted values', async () => {
     setupFetch({ sprint: true, sprintMembershipError: true, runHistoryError: true });
-    renderTraceability();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderTraceability(undefined, queryClient);
 
     await screen.findByRole('table', { name: 'Project traceability matrix' });
     expect((await screen.findAllByText('Sprint membership unavailable')).length).toBeGreaterThan(0);
