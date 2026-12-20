@@ -21,7 +21,18 @@ within a single platform.
 
 ## Project Status
 
-In development. Done: foundation (health checks, migrations, Docker image, CI), data model and shared contracts. In progress: the integration scaffold and feature work (FR-01 – FR-24), see [docs/FEATURES.md](docs/FEATURES.md).
+All 24 functional requirements are implemented on `main`; final integration and release checks (A5) are in progress. FR-08 – FR-13 stay "in progress" until browser validation is complete. Per-feature status: [docs/FEATURES.md](docs/FEATURES.md) · release readiness: [docs/RELEASE.md](docs/RELEASE.md) · demo scenario: [docs/DEMO.md](docs/DEMO.md).
+
+## Team Contributions
+
+From the git history and merged pull requests on `main` (streams: [docs/MODULES.md](docs/MODULES.md)).
+
+| Team member     | Original stream                                                 | Additional responsibilities                                                                                       | Merged PRs                       |
+| --------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Doğa Akyıldız   | A — sprints, shared schema and integration                      | Phase 0 foundation, data model, server scaffold, sprint screens (A3), VibeHub build, deploy and release           | #1, #5, #6, #8, #12, #26         |
+| Gülce Kösem     | B — projects, epics, requirements, acceptance criteria          | Shared client shell (F-02b), workspace UI and theme, sprint board and project dashboard (A4), Traceability Matrix | #10, #23, #27, #29, #31          |
+| İrem İdil       | C — test cases, steps, requirement links, copy                  | Dark mode surfaces, QA support                                                                                    | #11, #25, #30                    |
+| Selin Alçınkaya | D — test execution, step results, derived statuses, run history | Final integration and QA (A5), busybox image fix                                                                  | #9, #17, #18, #19, #21, #24, #28 |
 
 ## Tech stack
 
@@ -33,7 +44,7 @@ React 19 · TypeScript · Vite · Tailwind CSS · Node.js 24 · Express 5 · Pos
 client/   React single-page app (Vite)
 server/   Express API; also serves the built client
 shared/   Zod API contracts and shared domain logic
-docs/     Project maps, decisions and the AI usage log
+docs/     Project maps, decisions, demo scenario, release report and the AI usage log
 ```
 
 More detail: [docs/WHERE.md](docs/WHERE.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -58,7 +69,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 Always pass `-p ripple` to `docker compose`. Without it the project name comes from the folder name, so a clone in another folder starts a second, empty Postgres on the same port.
 
-On Apple Silicon, build the image with `docker build --platform linux/amd64 -t ripple .`: the native arm64 build stops on purpose until Alpine publishes the busybox fix for arm64 ([docs/DECISIONS.md](docs/DECISIONS.md), 2026-12-18).
+The image build stops on purpose if busybox is below the patched version for your architecture (CVE-2026-124747); since 2026-12-20 both amd64 and arm64 builds pass. If a native build stops there, build with `docker build --platform linux/amd64 -t ripple .` ([docs/DECISIONS.md](docs/DECISIONS.md), 2026-12-18).
 
 Integration tests need `TEST_DATABASE_URL` (see `.env.example`); they create and drop their own databases on that server. If the `ripple_test` database is missing (it is created only with a new volume): `docker compose -p ripple exec postgres psql -U postgres -c "CREATE DATABASE ripple_test"`.
 
