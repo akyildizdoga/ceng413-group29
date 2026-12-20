@@ -9,6 +9,7 @@ import { LoadingState } from '../../components/ui/LoadingState';
 import { PageShell } from '../../components/ui/PageShell';
 import { PriorityBadge } from '../../components/ui/PriorityBadge';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { useConfirmation } from '../../components/ui/Dialog';
 import { useRequirements } from '../requirements/queries';
 import { useCopyTestCase, useCreateTestCase, useSetTestCaseArchived, useTestCases } from './queries';
 
@@ -30,6 +31,7 @@ export function TestCasesPage() {
   const createTestCase = useCreateTestCase(project);
   const setArchived = useSetTestCaseArchived(project);
   const copyTestCase = useCopyTestCase(project);
+  const { ask, confirmation } = useConfirmation();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -136,6 +138,9 @@ export function TestCasesPage() {
 
       {testCases.isLoading && <LoadingState label="Loading test cases…" />}
       {testCases.isError && <ErrorMessage error={testCases.error} />}
+      {createTestCase.isError && <ErrorMessage error={createTestCase.error} />}
+      {copyTestCase.isError && <ErrorMessage error={copyTestCase.error} />}
+      {setArchived.isError && <ErrorMessage error={setArchived.error} />}
       {testCases.data && testCases.data.length === 0 && (
         <EmptyState
           title={includeArchived ? 'No test cases' : 'No test cases loaded'}
@@ -174,7 +179,15 @@ export function TestCasesPage() {
                   <Button
                     variant={testCase.archivedAt ? 'secondary' : 'danger'}
                     size="sm"
-                    onClick={() => setArchived.mutate({ testCaseId: testCase.id, archived: !testCase.archivedAt })}
+                    onClick={() =>
+                      ask(
+                        testCase.archivedAt ? 'Restore test case' : 'Archive test case',
+                        testCase.archivedAt
+                          ? 'Restore this test case?'
+                          : 'Archive this test case? It will be hidden from normal test-case lists.',
+                        () => setArchived.mutate({ testCaseId: testCase.id, archived: !testCase.archivedAt }),
+                      )
+                    }
                   >
                     {testCase.archivedAt ? 'Restore' : 'Archive'}
                   </Button>
@@ -184,6 +197,7 @@ export function TestCasesPage() {
           ))}
         </div>
       )}
+      {confirmation}
     </PageShell>
   );
 }
