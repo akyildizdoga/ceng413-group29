@@ -1,7 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { Route, Routes } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from '@testing-library/react';
 import {
   acceptanceCriterionSchema,
   requirementWithStatusSchema,
@@ -9,6 +10,7 @@ import {
   testStepSchema,
 } from '@ripple/shared';
 import { renderWithProviders } from '../../test/render';
+import { projectKey } from '../../api/queryKeys';
 import { TestCaseDetailPage } from './TestCaseDetailPage';
 
 const projectId = '0b6f8a52-3c1e-4d6a-9f0e-1a2b3c4d5e6f';
@@ -223,5 +225,124 @@ describe('TestCaseDetailPage', () => {
     const second = screen.getAllByRole('button', { name: '↑' })[1]!;
     fireEvent.click(second);
     await waitFor(() => expect(sent).toEqual({ ids: [steps[1]!.id, steps[0]!.id] }));
+  });
+
+  it('shows a step request failure instead of an empty step list', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+      if (path.endsWith(`/test-cases/${testCaseId}/steps`))
+        return Response.json({ error: { code: 'INTERNAL_ERROR', message: 'Step request failed' } }, { status: 500 });
+      if (path.endsWith(`/test-cases/${testCaseId}/requirements`) || path.endsWith('/requirements'))
+        return Response.json([]);
+      if (path.endsWith(`/test-cases/${testCaseId}`)) return Response.json(testCase);
+      return Response.json([]);
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/projects/:projectId/test-cases/:testCaseId" element={<TestCaseDetailPage />} />
+      </Routes>,
+      { initialEntries: [`/projects/${projectId}/test-cases/${testCaseId}`] },
+    );
+
+    expect(await screen.findByText('Step request failed', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByText('No steps')).not.toBeInTheDocument();
+  });
+
+  it('shows human-readable status instead of raw status', async () => {
+    mockDetail();
+    renderWithProviders(
+      <Routes>
+        <Route path="/projects/:projectId/test-cases/:testCaseId" element={<TestCaseDetailPage />} />
+      </Routes>,
+      { initialEntries: [`/projects/${projectId}/test-cases/${testCaseId}`] },
+    );
+
+    expect(await screen.findByText('RIP-TC-001 · Not Run')).toBeInTheDocument();
+  });
+
+  it('preserves unsaved edits when test-case status data refetches', async () => {
+    let serverTitle = 'Checkout';
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+      if (path.endsWith(`/test-cases/${testCaseId}/steps`)) return Response.json(steps);
+      if (path.endsWith(`/test-cases/${testCaseId}/requirements`) || path.endsWith('/requirements'))
+        return Response.json([]);
+      if (path.endsWith(`/test-cases/${testCaseId}`)) return Response.json({ ...testCase, title: serverTitle });
+      return Response.json([]);
+    });
+
+    const rendered = renderWithProviders(
+      <Routes>
+        <Route path="/projects/:projectId/test-cases/:testCaseId" element={<TestCaseDetailPage />} />
+      </Routes>,
+      { initialEntries: [`/projects/${projectId}/test-cases/${testCaseId}`] },
+    );
+    const title = await screen.findByDisplayValue('Checkout');
+    fireEvent.change(title, { target: { value: 'Unsaved draft' } });
+    serverTitle = 'Server changed';
+    await act(async () => {
+      await rendered.queryClient.refetchQueries({
+        queryKey: [...projectKey(projectId), 'test-cases', testCaseId],
+        exact: true,
+      });
+    });
+    expect(screen.getByDisplayValue('Unsaved draft')).toBeInTheDocument();
+  });
+
+  it('keeps edits made while a save is pending', async () => {
+    let resolveSave!: (response: Response) => void;
+    const savePending = new Promise<Response>((resolve) => (resolveSave = resolve));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const path = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+      if (init?.method === 'PATCH') return savePending;
+      if (path.endsWith(`/test-cases/${testCaseId}/steps`)) return Response.json(steps);
+      if (path.endsWith(`/test-cases/${testCaseId}/requirements`) || path.endsWith('/requirements'))
+        return Response.json([]);
+      if (path.endsWith(`/test-cases/${testCaseId}`)) return Response.json(testCase);
+      return Response.json([]);
+    });
+    renderWithProviders(
+      <Routes>
+        <Route path="/projects/:projectId/test-cases/:testCaseId" element={<TestCaseDetailPage />} />
+      </Routes>,
+      { initialEntries: [`/projects/${projectId}/test-cases/${testCaseId}`] },
+    );
+    const title = await screen.findByDisplayValue('Checkout');
+    fireEvent.change(title, { target: { value: 'First save' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.change(title, { target: { value: 'Newer draft' } });
+    resolveSave(Response.json({ ...testCase, title: 'First save' }));
+    await waitFor(() => expect(screen.getByDisplayValue('Newer draft')).toBeInTheDocument());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByDisplayValue('Newer draft')).toBeInTheDocument();
+  });
+
+  it('does not carry an unsaved draft to another test case', async () => {
+    const otherId = '9c9e6679-7425-40de-944b-e07fc1f90ae7';
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+      if (path.endsWith('/steps')) return Response.json([]);
+      if (path.endsWith('/requirements')) return Response.json([]);
+      if (path.endsWith(`/test-cases/${testCaseId}`)) return Response.json(testCase);
+      if (path.endsWith(`/test-cases/${otherId}`))
+        return Response.json({ ...testCase, id: otherId, title: 'Other case' });
+      return Response.json([]);
+    });
+    renderWithProviders(
+      <>
+        <Link to={`/projects/${projectId}/test-cases/${otherId}`}>Other case</Link>
+        <Routes>
+          <Route path="/projects/:projectId/test-cases/:testCaseId" element={<TestCaseDetailPage />} />
+        </Routes>
+      </>,
+      { initialEntries: [`/projects/${projectId}/test-cases/${testCaseId}`] },
+    );
+    fireEvent.change(await screen.findByDisplayValue('Checkout'), { target: { value: 'Private draft' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Other case' }));
+    expect(await screen.findByDisplayValue('Other case')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Private draft')).not.toBeInTheDocument();
   });
 });

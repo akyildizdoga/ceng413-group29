@@ -1,6 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
-import { createTestStepSchema, updateTestCaseSchema, updateTestStepSchema, type Priority } from '@ripple/shared';
+import {
+  TEST_STATUS_LABELS,
+  createTestStepSchema,
+  updateTestCaseSchema,
+  updateTestStepSchema,
+  type Priority,
+} from '@ripple/shared';
+import { useConfirmation } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -31,6 +38,8 @@ export function TestCaseDetailPage() {
   const { projectId, testCaseId } = useParams();
   const project = projectId ?? '';
   const testCaseIdValue = testCaseId ?? '';
+  const draftScope = `${project}:${testCaseIdValue}`;
+  const currentScope = useRef(draftScope);
   const testCase = useTestCase(project, testCaseIdValue);
   const steps = useTestSteps(project, testCaseIdValue);
   const updateTestCase = useUpdateTestCase(project);
@@ -51,18 +60,25 @@ export function TestCaseDetailPage() {
   const [editingStep, setEditingStep] = useState({ action: '', expectedResult: '' });
   const [includeLinks, setIncludeLinks] = useState(false);
   const [error, setError] = useState('');
+  const [editDirty, setEditDirty] = useState(false);
+  const editRevision = useRef(0);
+  const { ask, confirmation } = useConfirmation();
 
   useEffect(() => {
-    if (testCase.data) {
+    if (testCase.data && (currentScope.current !== draftScope || !editDirty)) {
       // Synchronize the editable draft with the server record once it is loaded.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditForm({
         title: testCase.data.title,
         preconditions: testCase.data.preconditions,
         priority: testCase.data.priority,
       });
+      if (currentScope.current !== draftScope) {
+        currentScope.current = draftScope;
+        editRevision.current = 0;
+        setEditDirty(false);
+      }
     }
-  }, [testCase.data]);
+  }, [testCase.data, editDirty, draftScope]);
 
   if (testCase.isLoading || steps.isLoading)
     return (
@@ -74,6 +90,12 @@ export function TestCaseDetailPage() {
     return (
       <PageShell title="Test case" subtitle="">
         <ErrorMessage error={testCase.error} />
+      </PageShell>
+    );
+  if (steps.isError)
+    return (
+      <PageShell title="Test case" subtitle="">
+        <ErrorMessage error={steps.error} />
       </PageShell>
     );
   if (!testCase.data)
@@ -91,7 +113,18 @@ export function TestCaseDetailPage() {
       return;
     }
     setError('');
-    updateTestCase.mutate({ testCaseId: testCaseIdValue, input: parsed.data });
+    const submittedRevision = editRevision.current;
+    const submittedScope = draftScope;
+    updateTestCase.mutate(
+      { testCaseId: testCaseIdValue, input: parsed.data },
+      {
+        onSuccess: () => {
+          if (currentScope.current === submittedScope && editRevision.current === submittedRevision) {
+            setEditDirty(false);
+          }
+        },
+      },
+    );
   };
 
   const submitStep = (event: FormEvent) => {
@@ -129,7 +162,7 @@ export function TestCaseDetailPage() {
   return (
     <PageShell
       title={testCase.data.title}
-      subtitle={`${testCase.data.key} · ${testCase.data.status}`}
+      subtitle={`${testCase.data.key} · ${TEST_STATUS_LABELS[testCase.data.status]}`}
       action={
         <div className="flex flex-wrap gap-2">
           <label className="flex items-center gap-2 text-sm">
@@ -147,6 +180,15 @@ export function TestCaseDetailPage() {
       }
     >
       {error && <ErrorMessage error={error} />}
+      {updateTestCase.isError && <ErrorMessage error={updateTestCase.error} />}
+      {setArchived.isError && <ErrorMessage error={setArchived.error} />}
+      {copyTestCase.isError && <ErrorMessage error={copyTestCase.error} />}
+      {createStep.isError && <ErrorMessage error={createStep.error} />}
+      {updateStep.isError && <ErrorMessage error={updateStep.error} />}
+      {deleteStep.isError && <ErrorMessage error={deleteStep.error} />}
+      {reorderSteps.isError && <ErrorMessage error={reorderSteps.error} />}
+      {linkRequirement.isError && <ErrorMessage error={linkRequirement.error} />}
+      {unlinkRequirement.isError && <ErrorMessage error={unlinkRequirement.error} />}
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
           <form onSubmit={submitTestCase}>
@@ -161,7 +203,11 @@ export function TestCaseDetailPage() {
               Title
               <input
                 value={editForm.title}
-                onChange={(event) => setEditForm((current) => ({ ...current, title: event.target.value }))}
+                onChange={(event) => {
+                  editRevision.current += 1;
+                  setEditDirty(true);
+                  setEditForm((current) => ({ ...current, title: event.target.value }));
+                }}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />
             </label>
@@ -169,7 +215,11 @@ export function TestCaseDetailPage() {
               Preconditions
               <textarea
                 value={editForm.preconditions}
-                onChange={(event) => setEditForm((current) => ({ ...current, preconditions: event.target.value }))}
+                onChange={(event) => {
+                  editRevision.current += 1;
+                  setEditDirty(true);
+                  setEditForm((current) => ({ ...current, preconditions: event.target.value }));
+                }}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 rows={3}
               />
@@ -178,9 +228,11 @@ export function TestCaseDetailPage() {
               Priority
               <select
                 value={editForm.priority}
-                onChange={(event) =>
-                  setEditForm((current) => ({ ...current, priority: event.target.value as Priority }))
-                }
+                onChange={(event) => {
+                  editRevision.current += 1;
+                  setEditDirty(true);
+                  setEditForm((current) => ({ ...current, priority: event.target.value as Priority }));
+                }}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
                 <option value="critical">Critical</option>
@@ -196,10 +248,17 @@ export function TestCaseDetailPage() {
               <Button
                 variant={testCase.data.archivedAt ? 'secondary' : 'danger'}
                 onClick={() =>
-                  setArchived.mutate({
-                    testCaseId: testCaseIdValue,
-                    archived: !testCase.data.archivedAt,
-                  })
+                  ask(
+                    testCase.data.archivedAt ? 'Restore test case' : 'Archive test case',
+                    testCase.data.archivedAt
+                      ? 'Restore this test case?'
+                      : 'Archive this test case? It will be hidden from normal test-case lists.',
+                    () =>
+                      setArchived.mutate({
+                        testCaseId: testCaseIdValue,
+                        archived: !testCase.data.archivedAt,
+                      }),
+                  )
                 }
               >
                 {testCase.data.archivedAt ? 'Restore' : 'Archive'}
@@ -283,7 +342,13 @@ export function TestCaseDetailPage() {
                       >
                         Edit
                       </Button>
-                      <Button size="sm" variant="danger" onClick={() => deleteStep.mutate(step.id)}>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() =>
+                          ask('Delete step', `Delete step ${step.position}?`, () => deleteStep.mutate(step.id))
+                        }
+                      >
                         Delete
                       </Button>
                     </div>
@@ -348,7 +413,9 @@ export function TestCaseDetailPage() {
                   size="sm"
                   variant="danger"
                   onClick={() =>
-                    unlinkRequirement.mutate({ requirementId: requirement.id, testCaseId: testCaseIdValue })
+                    ask('Unlink requirement', `Unlink ${requirement.key}?`, () =>
+                      unlinkRequirement.mutate({ requirementId: requirement.id, testCaseId: testCaseIdValue }),
+                    )
                   }
                 >
                   Unlink
@@ -363,6 +430,7 @@ export function TestCaseDetailPage() {
       <div className="mt-5">
         <RunHistoryPanel projectId={project} testCaseId={testCaseIdValue} />
       </div>
+      {confirmation}
     </PageShell>
   );
 }
