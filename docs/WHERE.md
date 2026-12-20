@@ -53,6 +53,7 @@ client/src/
   features/epics/           EpicsPage, EpicOverview, queries and frontend tests (Stream B)
   features/requirements/    WorkspaceRequirementsPage, RequirementsPage, RequirementDetailPage, RequirementTable,
                             RequirementFilters, queries and tests (Stream B)
+  features/test-cases/      Test case list/detail, step editor, requirement links, copy actions and tests (Stream C)
   features/sprints/         WorkspaceSprintsPage, project sprint list, four-column live board, state changes,
                             membership and add-requirement picker (Stream A)
     queries.ts                Shared sprint hooks, board query and query keys for every stream
