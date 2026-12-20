@@ -94,6 +94,7 @@ describe('TestCasesPage', () => {
     await screen.findByText('Checkout');
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Archive test case' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.path.endsWith('/copy'))).toBe(true));
     await waitFor(() =>
       expect(calls.some((call) => call.method === 'POST' && call.path.endsWith('/archive'))).toBe(true),
@@ -102,6 +103,7 @@ describe('TestCasesPage', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include archived' }));
     await screen.findByRole('button', { name: 'Restore' });
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore test case' }));
     await waitFor(() =>
       expect(calls.some((call) => call.method === 'POST' && call.path.endsWith('/unarchive'))).toBe(true),
     );

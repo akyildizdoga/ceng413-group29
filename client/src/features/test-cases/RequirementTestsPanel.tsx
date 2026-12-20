@@ -5,6 +5,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { useConfirmation } from '../../components/ui/Dialog';
 import { useTestCases } from './queries';
 import { useLinkRequirementTest, useRequirementTests, useUnlinkRequirementTest } from './queries';
 
@@ -19,6 +20,7 @@ export function RequirementTestsPanel({ projectId, requirementId }: RequirementT
   const available = useTestCases(projectId, false);
   const link = useLinkRequirementTest(projectId);
   const unlink = useUnlinkRequirementTest(projectId);
+  const { ask, confirmation } = useConfirmation();
   const linkedIds = new Set((tests.data ?? []).map((testCase) => testCase.id));
 
   return (
@@ -51,6 +53,8 @@ export function RequirementTestsPanel({ projectId, requirementId }: RequirementT
       {(tests.isLoading || available.isLoading) && <LoadingState label="Loading linked tests…" />}
       {tests.isError && <ErrorMessage error={tests.error} />}
       {link.isError && <ErrorMessage error={link.error} />}
+      {unlink.isError && <ErrorMessage error={unlink.error} />}
+      {unlink.isError && <ErrorMessage error={unlink.error} />}
       {tests.data && tests.data.length === 0 && (
         <div className="mt-4">
           <EmptyState title="No linked test cases" description="Link a test case to add traceability." />
@@ -77,7 +81,11 @@ export function RequirementTestsPanel({ projectId, requirementId }: RequirementT
               <Button
                 variant="danger"
                 size="sm"
-                onClick={() => unlink.mutate({ requirementId, testCaseId: testCase.id })}
+                onClick={() =>
+                  ask('Unlink test case', `Unlink ${testCase.key}?`, () =>
+                    unlink.mutate({ requirementId, testCaseId: testCase.id }),
+                  )
+                }
               >
                 Unlink
               </Button>
@@ -85,6 +93,7 @@ export function RequirementTestsPanel({ projectId, requirementId }: RequirementT
           ))}
         </div>
       )}
+      {confirmation}
     </section>
   );
 }
