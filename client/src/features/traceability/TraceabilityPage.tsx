@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, type Query } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
-import type { Project, RequirementWithStatus, TestCaseWithStatus, TestRun } from '@ripple/shared';
+import type { Project, RequirementWithStatus, TestCaseWithStatus, TestRun, TestRunDetail } from '@ripple/shared';
 import { statusRefetchInterval } from '../../api/useStatusQuery';
 import { projectPath } from '../../app/projectSections';
 import { Button } from '../../components/ui/Button';
@@ -57,9 +57,18 @@ export function TraceabilityPage() {
       refetchIntervalInBackground: false,
     })),
   });
-  const visibleTests = allRequirements.flatMap((requirement, index) =>
-    (linkedTests[index]?.data ?? []).map((testCase) => ({ projectId: requirement.projectId, testCase })),
-  );
+  const visibleTests = [
+    ...new Map(
+      allRequirements.flatMap((requirement, index) =>
+        (linkedTests[index]?.data ?? [])
+          .filter((testCase) => !testCase.archivedAt)
+          .map((testCase) => [
+            `${requirement.projectId}:${testCase.id}`,
+            { projectId: requirement.projectId, testCase },
+          ]),
+      ),
+    ).values(),
+  ];
   const testRuns = useQueries({
     queries: visibleTests.map(({ projectId, testCase }) => ({
       ...testCaseRunsQuery(projectId, testCase.id),
@@ -71,7 +80,12 @@ export function TraceabilityPage() {
   if (routeProject.data) projectsById.set(routeProject.data.id, routeProject.data);
   const epicNames = new Map(allEpics.map((epic) => [epic.id, epic.title]));
   const sprintNamesByRequirement = new Map<string, string[]>();
+  const membershipLoadingProjects = new Set<string>();
+  const membershipErrorProjects = new Set<string>();
   memberships.forEach((query, index) => {
+    const projectId = allSprints[index]!.projectId;
+    if (query.isPending) membershipLoadingProjects.add(projectId);
+    if (query.isError) membershipErrorProjects.add(projectId);
     query.data?.forEach((requirement) => {
       const names = sprintNamesByRequirement.get(requirement.id) ?? [];
       names.push(allSprints[index]!.name);
@@ -81,7 +95,10 @@ export function TraceabilityPage() {
   const testRunsById = new Map(visibleTests.map(({ testCase }, index) => [testCase.id, testRuns[index]]));
   const testsByRequirementId = new Map<string, TestCaseWithStatus[]>();
   allRequirements.forEach((requirement, index) =>
-    testsByRequirementId.set(requirement.id, linkedTests[index]?.data ?? []),
+    testsByRequirementId.set(
+      requirement.id,
+      (linkedTests[index]?.data ?? []).filter((testCase) => !testCase.archivedAt),
+    ),
   );
   const requirementsLoading =
     (!routeProjectId && projectsQuery.isPending) ||
@@ -103,11 +120,14 @@ export function TraceabilityPage() {
       project: projectsById.get(requirement.projectId),
       epicName: epicNames.get(requirement.epicId) ?? '—',
       sprintNames: sprintNamesByRequirement.get(requirement.id) ?? [],
+      sprintMembershipLoading: membershipLoadingProjects.has(requirement.projectId),
+      sprintMembershipError: membershipErrorProjects.has(requirement.projectId),
       testCase,
       testsLoading: linkedTests[allRequirements.findIndex((item) => item.id === requirement.id)]?.isPending ?? false,
       testsError: linkedTests[allRequirements.findIndex((item) => item.id === requirement.id)]?.error,
       latestRun: testCase ? testRunsById.get(testCase.id)?.data?.find((run) => run.state !== 'aborted') : undefined,
       runLoading: testCase ? (testRunsById.get(testCase.id)?.isPending ?? false) : false,
+      runError: testCase ? testRunsById.get(testCase.id)?.error : undefined,
     }));
   });
 
@@ -133,7 +153,8 @@ export function TraceabilityPage() {
             <div className="border-b border-slate-200 px-5 py-3 dark:border-slate-800">
               <h2 className="font-semibold text-slate-900 dark:text-slate-100">Traceability Matrix</h2>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {rows.length} {rows.length === 1 ? 'requirement' : 'requirements'} · one row per active test link
+                {rows.length} {rows.length === 1 ? 'requirement' : 'requirements'} · current derived test status and
+                historical latest run outcome are shown separately
               </p>
             </div>
             {allRequirements.length === 0 ? (
@@ -158,11 +179,14 @@ interface MatrixRow {
   project: Project | undefined;
   epicName: string;
   sprintNames: string[];
+  sprintMembershipLoading: boolean;
+  sprintMembershipError: boolean;
   testCase: TestCaseWithStatus | null;
   testsLoading: boolean;
   testsError: Error | null | undefined;
   latestRun: TestRun | undefined;
   runLoading: boolean;
+  runError: Error | null | undefined;
 }
 
 function TraceabilityTable({ rows }: { rows: MatrixRow[] }) {
@@ -199,7 +223,10 @@ function TraceabilityTable({ rows }: { rows: MatrixRow[] }) {
               Test case
             </th>
             <th scope="col" className="px-3 py-3">
-              Latest test status
+              Derived test status
+            </th>
+            <th scope="col" className="px-3 py-3">
+              Latest run outcome
             </th>
             <th scope="col" className="px-3 py-3">
               Requirement status
@@ -219,8 +246,20 @@ function TraceabilityTable({ rows }: { rows: MatrixRow[] }) {
 }
 
 function TraceabilityRow({ row, expanded, toggle }: { row: MatrixRow; expanded: boolean; toggle: () => void }) {
-  const { requirement, project, epicName, sprintNames, testCase, testsLoading, testsError, latestRun, runLoading } =
-    row;
+  const {
+    requirement,
+    project,
+    epicName,
+    sprintNames,
+    sprintMembershipLoading,
+    sprintMembershipError,
+    testCase,
+    testsLoading,
+    testsError,
+    latestRun,
+    runLoading,
+    runError,
+  } = row;
   return (
     <>
       <tr className="align-top hover:bg-blue-50/60 dark:hover:bg-slate-800/50">
@@ -231,7 +270,17 @@ function TraceabilityRow({ row, expanded, toggle }: { row: MatrixRow; expanded: 
           <div className="mt-1 max-w-36 text-xs text-slate-500 dark:text-slate-400">{project?.name ?? ''}</div>
         </td>
         <td className="px-3 py-4 text-slate-700 dark:text-slate-300">{epicName}</td>
-        <td className="px-3 py-4 text-slate-700 dark:text-slate-300">{sprintNames.join(', ') || '—'}</td>
+        <td className="px-3 py-4 text-slate-700 dark:text-slate-300">
+          {sprintMembershipLoading ? (
+            <span role="status">Loading sprint membership…</span>
+          ) : sprintMembershipError ? (
+            <span role="alert" className="text-red-700 dark:text-red-300">
+              Sprint membership unavailable
+            </span>
+          ) : (
+            sprintNames.join(', ') || '—'
+          )}
+        </td>
         <td className="px-3 py-4">
           <Link
             className="font-semibold text-blue-700 hover:underline dark:text-blue-300"
@@ -272,25 +321,42 @@ function TraceabilityRow({ row, expanded, toggle }: { row: MatrixRow; expanded: 
           )}
         </td>
         <td className="px-3 py-4">
-          {testsLoading || (testCase && runLoading) ? (
-            <span className="text-slate-500">Loading…</span>
+          {testsLoading ? (
+            <span role="status">Loading test status…</span>
           ) : testsError ? (
-            <span className="text-red-700">Unavailable</span>
-          ) : !testCase ? (
-            <span className="text-slate-500">Not executed yet</span>
+            <span role="alert" className="text-red-700 dark:text-red-300">
+              Test status unavailable
+            </span>
+          ) : testCase ? (
+            <StatusBadge status={testCase.status} />
           ) : (
+            '—'
+          )}
+        </td>
+        <td className="px-3 py-4">
+          {testsLoading ? (
+            <span role="status">Loading linked tests…</span>
+          ) : testsError ? (
+            <span role="alert" className="text-red-700 dark:text-red-300">
+              Run outcome unavailable
+            </span>
+          ) : !testCase ? (
+            '—'
+          ) : runLoading ? (
+            <span role="status">Loading run history…</span>
+          ) : runError ? (
+            <span role="alert" className="text-red-700 dark:text-red-300">
+              Run history unavailable
+            </span>
+          ) : latestRun ? (
             <div className="space-y-1">
-              {latestRun ? (
-                <>
-                  <OutcomeBadge outcome={latestRun.outcome} />
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDateTime(latestRun.finishedAt ?? latestRun.startedAt)}
-                  </div>
-                </>
-              ) : (
-                <StatusBadge status={testCase.status} />
-              )}
+              <OutcomeBadge outcome={latestRun.outcome} />
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {formatDateTime(latestRun.finishedAt ?? latestRun.startedAt)}
+              </div>
             </div>
+          ) : (
+            <span className="text-slate-500 dark:text-slate-400">No non-aborted run</span>
           )}
         </td>
         <td className="px-3 py-4">
@@ -299,7 +365,7 @@ function TraceabilityRow({ row, expanded, toggle }: { row: MatrixRow; expanded: 
       </tr>
       {expanded && testCase && (
         <tr className="bg-slate-50/80 dark:bg-slate-950/50">
-          <td colSpan={7} className="p-4 sm:p-5">
+          <td colSpan={8} className="p-4 sm:p-5">
             <RequirementTestDetails projectId={requirement.projectId} tests={[testCase]} />
           </td>
         </tr>
@@ -322,7 +388,9 @@ function RequirementTestDetails({ projectId, tests }: { projectId: string; tests
     queries: latestRuns.map((run, index) => ({
       ...runQuery(projectId, run?.id ?? `no-run-${tests[index]!.id}`),
       enabled: Boolean(run),
-      refetchInterval: run?.state === 'in_progress' ? statusRefetchInterval : false,
+      // Keep polling while the row is expanded so a transition to completed cannot strand stale detail data.
+      refetchInterval: (query: Query<TestRunDetail, Error>) =>
+        query.state.data?.state === 'in_progress' ? statusRefetchInterval() : false,
       refetchIntervalInBackground: false,
     })),
   });
@@ -384,7 +452,7 @@ function RequirementTestDetails({ projectId, tests }: { projectId: string; tests
                 ) : runDetail?.data ? (
                   <div className="mt-2 space-y-2 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
-                      <OutcomeBadge outcome={latestRun.outcome} />
+                      <OutcomeBadge outcome={runDetail.data.outcome} />
                       <span className="text-slate-600 dark:text-slate-300">by {latestRun.executedBy}</span>
                       <Link
                         to={`/projects/${projectId}/runs/${latestRun.id}`}
