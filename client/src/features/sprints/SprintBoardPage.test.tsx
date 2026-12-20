@@ -1,10 +1,11 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { deriveSprintProgress, type RequirementWithStatus, type Sprint, type SprintState } from '@ripple/shared';
 import { RunHistoryPanel } from '../runs/RunHistoryPanel';
 import type * as RunHistoryModule from '../runs/RunHistoryPanel';
 import { renderWithProviders } from '../../test/render';
+import { invalidateProject } from '../../api/queryKeys';
 import { SprintBoardPage } from './SprintBoardPage';
 import {
   PROJECT_ID,
@@ -118,7 +119,7 @@ describe('SprintBoardPage', () => {
     );
   });
 
-  it('shows the four live status columns without the separate progress card, excluding archived members', async () => {
+  it('shows compact verified percentage and health with the four status columns, excluding archived members', async () => {
     api(makeSprint({ state: 'active' }), [
       makeRequirement(1, { status: 'no_tests' }),
       makeRequirement(2, { status: 'waiting' }),
@@ -129,8 +130,9 @@ describe('SprintBoardPage', () => {
     renderPage();
 
     const board = await screen.findByRole('region', { name: 'Sprint board columns' });
-    expect(within(board).queryByRole('progressbar', { name: 'Verified requirements' })).not.toBeInTheDocument();
-    expect(within(board).queryByText('25%')).not.toBeInTheDocument();
+    expect(within(board).getByLabelText('Sprint progress summary')).toHaveTextContent(
+      /25% verified\s*At risk\s*4 requirements/,
+    );
     expect(within(board).getByRole('region', { name: 'No Tests requirements' })).toHaveTextContent('RIP-REQ-001');
     expect(within(board).getByRole('region', { name: 'Waiting for Tests requirements' })).toHaveTextContent(
       'RIP-REQ-002',
@@ -143,6 +145,25 @@ describe('SprintBoardPage', () => {
       `/projects/${PROJECT_ID}/requirements/${makeRequirement(4).id}`,
     );
     expect(screen.getByRole('list', { name: 'Sprint requirements' })).toHaveTextContent('(archived)');
+  });
+
+  it('refreshes the live board after requirement status changes and project queries are invalidated', async () => {
+    let members = [makeRequirement(1, { status: 'waiting' })];
+    const calls = api(makeSprint({ state: 'active' }), () => members);
+    const rendered = renderPage();
+
+    const board = await screen.findByRole('region', { name: 'Sprint board columns' });
+    expect(within(board).getByRole('region', { name: 'Waiting for Tests requirements' })).toHaveTextContent(
+      'RIP-REQ-001',
+    );
+    expect(within(board).getByLabelText('Sprint progress summary')).toHaveTextContent(/0% verified\s*In progress/);
+
+    members = [makeRequirement(1, { status: 'verified' })];
+    await act(async () => invalidateProject(rendered.queryClient, PROJECT_ID));
+
+    expect(within(board).getByRole('region', { name: 'Verified requirements' })).toHaveTextContent('RIP-REQ-001');
+    expect(within(board).getByLabelText('Sprint progress summary')).toHaveTextContent(/100% verified\s*All verified/);
+    expect(callsTo(calls, 'GET', boardPath).length).toBeGreaterThan(1);
   });
 
   it('keeps the empty status columns when a sprint has no requirements', async () => {

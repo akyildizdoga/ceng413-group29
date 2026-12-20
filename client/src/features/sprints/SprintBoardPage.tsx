@@ -35,6 +35,13 @@ import { SprintStateBadge, formatSprintDates } from './SprintStateBadge';
 
 type Confirming = 'complete' | 'delete' | null;
 
+const healthLabels = {
+  empty: 'Empty',
+  in_progress: 'In progress',
+  at_risk: 'At risk',
+  all_verified: 'All verified',
+} as const;
+
 export function SprintBoardPage() {
   const { projectId = '', sprintId = '' } = useParams();
   const navigate = useNavigate();
@@ -169,6 +176,17 @@ export function SprintStatusBoard({ query }: { query: ReturnType<typeof useSprin
       aria-label="Sprint board columns"
     >
       <h2 className="mb-3 font-semibold text-slate-900 dark:text-slate-100">{board.sprint.name}</h2>
+      <div
+        className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300"
+        aria-label="Sprint progress summary"
+        aria-live="polite"
+      >
+        <span className="font-semibold text-slate-900 dark:text-slate-100">
+          {board.progress.verifiedPercent}% verified
+        </span>
+        <span>{healthLabels[board.progress.health]}</span>
+        <span>{board.progress.total} requirements</span>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         {REQUIREMENT_STATUSES.map((status) => (
           <SprintStatusColumn key={status} board={board} status={status} />

@@ -65,3 +65,7 @@ Added Planned, Active and Completed as Sprint List filters after Gülce requeste
 ## 2026-12-20 — Codex (GPT-6): Workspace sprint navigation and requirement project columns
 
 Added a workspace-level Sprints page so the Sprints section opens the form, cross-project sprint list and board directly. Added Project Name and Project ID before Requirement ID in the workspace requirements table. Kept the existing sprint API and status lifecycle; added UI regression coverage and updated FEATURES / WHERE pointers. Human review is pending.
+
+## 2026-12-20 — Codex (GPT-6): PR #29 sprint board review fixes
+
+Restored a compact verified percentage, sprint health and requirement total summary from the existing board response. Disabled sprint submission when the workspace has no valid project and guarded the submit handler. Added regression coverage for empty-project prevention and board status refresh after project invalidation; updated FR-22 / FR-23 notes. `npm run check` passed with TEST_DATABASE_URL configured (593 tests, none skipped); local Docker image build passed. PR description update remains pending because GitHub CLI is not authenticated in this environment.

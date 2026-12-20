@@ -17,6 +17,7 @@ export interface SprintFormProps {
   submitLabel: string;
   initial?: SprintFormValues;
   pending: boolean;
+  disabled?: boolean;
   error: unknown;
   onSubmit: (values: SprintFormValues) => void;
   onCancel: () => void;
@@ -28,6 +29,7 @@ export function SprintForm({
   submitLabel,
   initial,
   pending,
+  disabled = false,
   error,
   onSubmit,
   onCancel,
@@ -91,7 +93,7 @@ export function SprintForm({
             Cancel
           </Button>
         )}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || disabled}>
           {pending ? 'Saving…' : submitLabel}
         </Button>
       </div>

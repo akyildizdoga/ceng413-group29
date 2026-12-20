@@ -85,10 +85,14 @@ export function WorkspaceSprintsPage() {
             label="Create sprint"
             submitLabel="Save sprint"
             pending={create.isPending}
+            disabled={!selectedProjectId}
             error={create.error}
             showCancel={false}
             onCancel={() => undefined}
-            onSubmit={(values) => create.mutate(values, { onSuccess: () => setFormVersion((version) => version + 1) })}
+            onSubmit={(values) => {
+              if (!selectedProjectId) return;
+              create.mutate(values, { onSuccess: () => setFormVersion((version) => version + 1) });
+            }}
           />
         </Panel>
 
