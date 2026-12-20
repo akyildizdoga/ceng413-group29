@@ -75,5 +75,11 @@ describe('WorkspaceRequirementsPage', () => {
     fireEvent.change(screen.getByLabelText('Filter sprint'), { target: { value: sprintId } });
     const row = await screen.findByRole('row', { name: /Completed sprint requirement/ });
     expect(within(row).getByText('December release')).toBeInTheDocument();
+    expect(within(row).getByText('Ripple project')).toBeInTheDocument();
+    expect(within(row).getByText(projectId)).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: /RIP-REQ-001/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Project Name/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Project ID/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Requirement ID/ })).toBeInTheDocument();
   });
 });

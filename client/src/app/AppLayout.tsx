@@ -9,6 +9,7 @@ import { APP_NAME, appInfoSchema } from '@ripple/shared';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { apiGet } from '../api/http';
 import { Button } from '../components/ui/Button';
+import { ParticleBackground } from '../components/ui/ParticleBackground';
 
 import { projectPath, projectSections, useSelectedSection } from './projectSections';
 
@@ -219,7 +220,8 @@ export function AppLayout() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="relative isolate min-h-screen bg-transparent text-slate-900 dark:text-slate-100">
+      <ParticleBackground />
       <header className="sticky top-0 z-30 flex h-16 items-center border-b border-slate-200 bg-white px-5 dark:border-slate-800 dark:bg-slate-950">
         <Button
           variant="ghost"
@@ -260,7 +262,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <div className="min-h-[calc(100vh-4rem)] lg:flex">
+      <div className="relative z-10 min-h-[calc(100vh-4rem)] lg:flex">
         <aside
           className={`${mobileOpen ? 'block' : 'hidden'} shrink-0 border-b border-slate-200 bg-white p-4 ${collapsed ? 'lg:hidden' : 'lg:block'} lg:w-56 lg:border-r lg:border-b-0 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto dark:border-slate-800 dark:bg-slate-950`}
         >

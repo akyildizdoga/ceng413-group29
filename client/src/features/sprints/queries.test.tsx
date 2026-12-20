@@ -8,6 +8,7 @@ import { completionWarning } from './completionWarning';
 import {
   isMissingApiRoute,
   selectActiveSprint,
+  sprintBoardKey,
   sprintKey,
   sprintRequirementsKey,
   sprintsKey,
@@ -43,6 +44,7 @@ describe('sprint query keys', () => {
       SPRINT_ID,
       'requirements',
     ]);
+    expect(sprintBoardKey(PROJECT_ID, SPRINT_ID)).toEqual(['projects', PROJECT_ID, 'sprints', SPRINT_ID, 'board']);
   });
 });
 

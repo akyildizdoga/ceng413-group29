@@ -18,6 +18,9 @@ const WorkspaceEpicsPage = lazy(async () => ({
 const WorkspaceRequirementsPage = lazy(async () => ({
   default: (await import('../features/requirements/WorkspaceRequirementsPage')).WorkspaceRequirementsPage,
 }));
+const WorkspaceSprintsPage = lazy(async () => ({
+  default: (await import('../features/sprints/WorkspaceSprintsPage')).WorkspaceSprintsPage,
+}));
 const RequirementDetailPage = lazy(async () => ({
   default: (await import('../features/requirements/RequirementDetailPage')).RequirementDetailPage,
 }));
@@ -37,6 +40,7 @@ function WorkspacePage() {
   const [params] = useSearchParams();
   if (section?.id === 'epics') return <WorkspaceEpicsPage />;
   if (section?.id === 'requirements') return <WorkspaceRequirementsPage />;
+  if (section?.id === 'sprints') return <WorkspaceSprintsPage />;
   if (params.get('section') === 'projects') return <ProjectsPage />;
   return !section || section.id === 'dashboard' ? <ProjectDashboardPage /> : <ProjectsPage />;
 }

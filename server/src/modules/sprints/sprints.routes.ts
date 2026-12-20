@@ -8,6 +8,7 @@ import {
   completeSprint,
   createSprint,
   deleteSprint,
+  getSprintBoard,
   getSprint,
   listSprintRequirements,
   listSprints,
@@ -21,8 +22,8 @@ const sprintParams = z.object({ sprintId: idSchema });
 const membershipParams = z.object({ sprintId: idSchema, requirementId: idSchema });
 
 /**
- * Sprints and sprint membership (FR-14 - FR-17). Owner: stream A. Mounted under /api/v1 by app.ts.
- * Rules and locking: sprints.service.ts. Endpoints: docs/API.md. The board (FR-22, FR-23) comes next.
+ * Sprints and sprint membership (FR-14 - FR-17, FR-22, FR-23). Owner: stream A. Mounted under /api/v1 by app.ts.
+ * Rules and locking: sprints.service.ts. Endpoints: docs/API.md.
  */
 export function sprintsRouter(deps: AppDeps): Router {
   const { db } = deps;
@@ -37,6 +38,11 @@ export function sprintsRouter(deps: AppDeps): Router {
     const { projectId } = parseParams(projectParams, req.params);
     const input = parseBody(createSprintSchema, req.body);
     res.status(201).json(await createSprint(db, projectId, input));
+  });
+
+  router.get('/sprints/:sprintId/board', async (req, res) => {
+    const { sprintId } = parseParams(sprintParams, req.params);
+    res.json(await getSprintBoard(db, sprintId));
   });
 
   router.get('/sprints/:sprintId', async (req, res) => {

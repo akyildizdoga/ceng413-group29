@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   requirementWithStatusSchema,
+  sprintBoardSchema,
   sprintSchema,
   type CreateSprintInput,
   type Sprint,
@@ -22,6 +23,9 @@ export const sprintKey = (projectId: string, sprintId: string) => [...sprintsKey
 
 export const sprintRequirementsKey = (projectId: string, sprintId: string) =>
   [...sprintKey(projectId, sprintId), 'requirements'] as const;
+
+export const sprintBoardKey = (projectId: string, sprintId: string) =>
+  [...sprintKey(projectId, sprintId), 'board'] as const;
 
 /** Requirements offered by the "add requirement" picker (stream B's list endpoint, archived excluded). */
 export const requirementCandidatesKey = (projectId: string) =>
@@ -59,6 +63,18 @@ export function useSprint(projectId: string, sprintId: string) {
     queryFn: () => apiGet(`/api/v1/sprints/${sprintId}`, sprintSchema),
     enabled: Boolean(projectId && sprintId),
   });
+}
+
+/** Current sprint board data; status and health update with the shared five-second polling hook. */
+export function sprintBoardQuery(projectId: string, sprintId: string) {
+  return {
+    queryKey: sprintBoardKey(projectId, sprintId),
+    queryFn: () => apiGet(`/api/v1/sprints/${sprintId}/board`, sprintBoardSchema),
+  };
+}
+
+export function useSprintBoard(projectId: string, sprintId: string) {
+  return useStatusQuery({ ...sprintBoardQuery(projectId, sprintId), enabled: Boolean(projectId && sprintId) });
 }
 
 /** Query options for a sprint's requirements; reusable with useQueries and the status-polling hook. */

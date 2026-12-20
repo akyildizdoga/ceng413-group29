@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { Sprint } from '@ripple/shared';
+import {
+  REQUIREMENT_STATUSES,
+  REQUIREMENT_STATUS_LABELS,
+  type RequirementStatus,
+  type Sprint,
+  type SprintBoard,
+} from '@ripple/shared';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { PageShell } from '../../components/ui/PageShell';
 import { Panel } from '../../components/ui/Panel';
+import { PriorityBadge } from '../../components/ui/PriorityBadge';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { RunHistoryPanel } from '../runs/RunHistoryPanel';
 import { AddRequirementPanel } from './AddRequirementPanel';
@@ -16,6 +23,7 @@ import {
   useDeleteSprint,
   useRemoveSprintRequirement,
   useSprint,
+  useSprintBoard,
   useSprintRequirements,
   useStartSprint,
   useUpdateSprint,
@@ -23,16 +31,23 @@ import {
 import { SprintForm } from './SprintForm';
 import { SprintStateBadge, formatSprintDates } from './SprintStateBadge';
 
-// Sprint detail: state changes, editing and membership (FR-14 - FR-17). Owner: stream A.
-// The live board columns and progress (FR-22, FR-23) are added here by A4.
+// Sprint detail and live board: FR-14 - FR-17, FR-22, FR-23. Owner: stream A.
 
 type Confirming = 'complete' | 'delete' | null;
+
+const healthLabels = {
+  empty: 'Empty',
+  in_progress: 'In progress',
+  at_risk: 'At risk',
+  all_verified: 'All verified',
+} as const;
 
 export function SprintBoardPage() {
   const { projectId = '', sprintId = '' } = useParams();
   const navigate = useNavigate();
   const sprint = useSprint(projectId, sprintId);
   const requirements = useSprintRequirements(projectId, sprintId);
+  const board = useSprintBoard(projectId, sprintId);
   const update = useUpdateSprint(projectId, sprintId);
   const start = useStartSprint(projectId, sprintId);
   const complete = useCompleteSprint(projectId, sprintId);
@@ -128,6 +143,7 @@ export function SprintBoardPage() {
           )}
 
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <SprintStatusBoard query={board} />
             <div className="space-y-5">
               <RequirementsPanel projectId={projectId} sprint={data} requirements={requirements} />
               {data.state !== 'completed' && (
@@ -139,12 +155,105 @@ export function SprintBoardPage() {
                   />
                 </Panel>
               )}
+              <RunHistoryPanel projectId={projectId} sprintId={sprintId} />
             </div>
-            <RunHistoryPanel projectId={projectId} sprintId={sprintId} />
           </div>
         </div>
       )}
     </PageShell>
+  );
+}
+
+export function SprintStatusBoard({ query }: { query: ReturnType<typeof useSprintBoard> }) {
+  if (query.isPending) return <LoadingState label="Loading sprint board…" />;
+  if (query.isError) return <ErrorMessage error={query.error} />;
+  const board = query.data;
+  if (!board) return null;
+
+  return (
+    <section
+      className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      aria-label="Sprint board columns"
+    >
+      <h2 className="mb-3 font-semibold text-slate-900 dark:text-slate-100">{board.sprint.name}</h2>
+      <div
+        className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300"
+        aria-label="Sprint progress summary"
+        aria-live="polite"
+      >
+        <span className="font-semibold text-slate-900 dark:text-slate-100">
+          {board.progress.verifiedPercent}% verified
+        </span>
+        <span>{healthLabels[board.progress.health]}</span>
+        <span>{board.progress.total} requirements</span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+        {REQUIREMENT_STATUSES.map((status) => (
+          <SprintStatusColumn key={status} board={board} status={status} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SprintStatusColumn({ board, status }: { board: SprintBoard; status: RequirementStatus }) {
+  const requirements = board.requirements.filter((requirement) => requirement.status === status);
+  const tone = {
+    no_tests: {
+      panel: 'border-t-slate-400 dark:border-t-slate-500',
+      header: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+      count: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-100',
+    },
+    waiting: {
+      panel: 'border-t-amber-500 dark:border-t-amber-400',
+      header: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
+      count: 'bg-amber-400 text-amber-950 dark:bg-amber-500 dark:text-amber-950',
+    },
+    failed: {
+      panel: 'border-t-red-500 dark:border-t-red-400',
+      header: 'bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200',
+      count: 'bg-red-500 text-white dark:bg-red-500 dark:text-white',
+    },
+    verified: {
+      panel: 'border-t-emerald-500 dark:border-t-emerald-400',
+      header: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200',
+      count: 'bg-emerald-500 text-white dark:bg-emerald-500 dark:text-white',
+    },
+  }[status];
+  return (
+    <section
+      aria-label={`${REQUIREMENT_STATUS_LABELS[status]} requirements`}
+      className={`min-w-0 rounded-lg border border-t-4 border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950 ${tone.panel}`}
+    >
+      <h3
+        className={`flex items-center justify-between gap-2 rounded-t-md px-4 py-3 text-sm font-semibold ${tone.header}`}
+      >
+        {REQUIREMENT_STATUS_LABELS[status].replace('No Tests', 'No tests')}
+        <span className={`rounded-full px-2.5 py-1 text-xs ${tone.count}`}>{board.progress.counts[status]}</span>
+      </h3>
+      {requirements.length ? (
+        <ul className="space-y-2 p-3">
+          {requirements.map((requirement) => (
+            <li key={requirement.id}>
+              <Link
+                to={`/projects/${requirement.projectId}/requirements/${requirement.id}`}
+                className="block rounded-lg border border-slate-200 bg-white p-3 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-700"
+              >
+                <span className="block text-xs font-medium text-blue-700 dark:text-blue-300">{requirement.key}</span>
+                <span className="mt-1 block break-words text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  {requirement.title}
+                </span>
+                <span className="mt-2 block">
+                  <PriorityBadge priority={requirement.priority} />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="p-4 text-xs text-slate-500 dark:text-slate-400">No requirements</p>
+      )}
+    </section>
   );
 }
 

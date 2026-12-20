@@ -8,7 +8,8 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 
 export type SprintFormValues = CreateSprintInput;
 
-const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
+const inputClass =
+  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-blue-950';
 type FieldErrors = Partial<Record<keyof SprintFormValues, string>>;
 
 export interface SprintFormProps {
@@ -16,12 +17,24 @@ export interface SprintFormProps {
   submitLabel: string;
   initial?: SprintFormValues;
   pending: boolean;
+  disabled?: boolean;
   error: unknown;
   onSubmit: (values: SprintFormValues) => void;
   onCancel: () => void;
+  showCancel?: boolean;
 }
 
-export function SprintForm({ label, submitLabel, initial, pending, error, onSubmit, onCancel }: SprintFormProps) {
+export function SprintForm({
+  label,
+  submitLabel,
+  initial,
+  pending,
+  disabled = false,
+  error,
+  onSubmit,
+  onCancel,
+  showCancel = true,
+}: SprintFormProps) {
   const [name, setName] = useState(initial?.name ?? '');
   const [goal, setGoal] = useState(initial?.goal ?? '');
   const [startDate, setStartDate] = useState(initial?.startDate ?? '');
@@ -46,27 +59,27 @@ export function SprintForm({ label, submitLabel, initial, pending, error, onSubm
   };
 
   return (
-    <form onSubmit={submit} aria-label={label} noValidate className="rounded-xl border border-slate-200 bg-white p-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-          Name
+    <form onSubmit={submit} aria-label={label} noValidate>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+          Sprint name
           <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
           <FieldError message={fieldErrors.name} />
         </label>
-        <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-          Goal
-          <textarea className={inputClass} rows={2} value={goal} onChange={(e) => setGoal(e.target.value)} />
-          <FieldError message={fieldErrors.goal} />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
           Start date
           <input type="date" className={inputClass} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           <FieldError message={fieldErrors.startDate} />
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
           End date
           <input type="date" className={inputClass} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           <FieldError message={fieldErrors.endDate} />
+        </label>
+        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 sm:col-span-2 xl:col-span-4">
+          Goal
+          <textarea className={inputClass} rows={3} value={goal} onChange={(e) => setGoal(e.target.value)} />
+          <FieldError message={fieldErrors.goal} />
         </label>
       </div>
       {error ? (
@@ -74,11 +87,13 @@ export function SprintForm({ label, submitLabel, initial, pending, error, onSubm
           <ErrorMessage error={error} />
         </div>
       ) : null}
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={pending}>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {showCancel && (
+          <Button variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" disabled={pending || disabled}>
           {pending ? 'Saving…' : submitLabel}
         </Button>
       </div>

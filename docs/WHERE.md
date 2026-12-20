@@ -48,15 +48,16 @@ client/src/
   api/queryKeys.ts          Project query keys and invalidation helpers
   api/useStatusQuery.ts     Five-second visible-tab status polling
   features/<feature>/       One folder per feature (same names as server modules)
-  features/dashboard/       Project and workspace overview, RequirementStatusCard and tests
+  features/dashboard/       Project/workspace overview, requirement and test status summaries, active sprint progress
   features/projects/        ProjectsPage, ProjectSettingsPage, ProjectArchiveAction, ProjectMetrics, queries and frontend tests (Stream B)
   features/epics/           EpicsPage, EpicOverview, queries and frontend tests (Stream B)
   features/requirements/    WorkspaceRequirementsPage, RequirementsPage, RequirementDetailPage, RequirementTable,
                             RequirementFilters, queries and tests (Stream B)
-  features/sprints/         Sprint list, sprint page, state changes, membership and add-requirement picker (Stream A)
-    queries.ts                Shared sprint hooks and query keys for every stream
+  features/sprints/         WorkspaceSprintsPage, project sprint list, four-column live board, state changes,
+                            membership and add-requirement picker (Stream A)
+    queries.ts                Shared sprint hooks, board query and query keys for every stream
   features/runs/            Test runs, step results, run history, outcome badges and queries (Stream D)
-  components/ui/            Dialog, Notifications, SettingsIcon, ViewSwitcher and useReorder
+  components/ui/            ParticleBackground canvas, Dialog, Notifications, SettingsIcon, ViewSwitcher and useReorder
                             Shared badges, CountedField, error/loading/empty states and date formatting
   test/render.tsx           QueryClient + MemoryRouter test providers and fetch mock
   test/setup.ts             Testing Library setup
@@ -75,6 +76,9 @@ Import from `client/src/features/sprints/queries.ts` (e.g. `import { useActiveSp
 | `sprintKey(projectId, sprintId)`             | `[...sprintsKey(projectId), sprintId]`                                                                   |
 | `sprintRequirementsKey(projectId, sprintId)` | `[...sprintKey(projectId, sprintId), 'requirements']`                                                    |
 | `sprintRequirementsQuery(projectId, sprintId)` | query options for the shared sprint membership request; used by `useSprintRequirements` and table views |
+| `sprintBoardKey(projectId, sprintId)`         | `[...sprintKey(projectId, sprintId), 'board']`                                                          |
+| `sprintBoardQuery(projectId, sprintId)`       | query options for `GET /sprints/:sprintId/board`                                                        |
+| `useSprintBoard(projectId, sprintId)`         | visible-tab five-second polling for current statuses and progress                                       |
 
 After any write, call `invalidateProject(queryClient, projectId)` (`client/src/api/queryKeys.ts`); never invalidate sprint keys by hand (`docs/MODULES.md` § Live updates).
 

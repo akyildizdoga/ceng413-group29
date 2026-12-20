@@ -14,7 +14,17 @@ import { useQueries } from '@tanstack/react-query';
 import { sprintRequirementsQuery } from '../sprints/queries';
 import { linkedTestCountQuery } from './queries';
 
-const columns = ['Project Name', 'ID', 'Requirement', 'Epic', 'Sprint', 'Priority', 'Linked tests', 'Status'] as const;
+const columns = [
+  'Project Name',
+  'Project ID',
+  'Requirement ID',
+  'Requirement',
+  'Epic',
+  'Sprint',
+  'Priority',
+  'Linked tests',
+  'Status',
+] as const;
 type Column = (typeof columns)[number];
 
 export function RequirementTable({
@@ -38,7 +48,10 @@ export function RequirementTable({
   items: RequirementWithStatus[];
   epics: Epic[];
 }) {
-  const [sort, setSort] = useState<{ column: Column; ascending: boolean }>({ column: 'ID', ascending: true });
+  const [sort, setSort] = useState<{ column: Column; ascending: boolean }>({
+    column: 'Requirement ID',
+    ascending: true,
+  });
   const names = new Map(epics.map((e) => [e.id, e.title]));
   const projectNames = new Map(projects?.map((project) => [project.id, project]) ?? []);
   // A requirement may have several completed sprints but only one open membership.
@@ -65,7 +78,9 @@ export function RequirementTable({
     switch (sort.column) {
       case 'Project Name':
         return projectNames.get(row.projectId)?.name ?? projectName ?? '';
-      case 'ID':
+      case 'Project ID':
+        return projectNames.get(row.projectId)?.id ?? row.projectId;
+      case 'Requirement ID':
         return row.key;
       case 'Requirement':
         return row.title;
@@ -122,6 +137,7 @@ export function RequirementTable({
                   </div>
                 )}
               </td>
+              <td className="px-3 py-4 font-mono text-xs text-slate-500 dark:text-slate-400">{row.projectId}</td>
               <td className="px-3 py-4 font-medium text-blue-700 dark:text-blue-300">
                 <Link
                   className="after:absolute after:inset-0"

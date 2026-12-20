@@ -71,11 +71,10 @@ describe('API', () => {
     expect(error.message).toBe('No API route for GET /api/v1/nope');
   });
 
-  // Remaining empty feature router paths must get the JSON 404.
-  it.each(['/api/v1/sprints/1/board'])('GET %s on an empty feature router returns the JSON 404', async (path) => {
-    const res = await request(makeApp()).get(path);
-    expect(res.status).toBe(404);
-    expect(apiErrorSchema.parse(res.body).error.code).toBe('NOT_FOUND');
+  it('GET /api/v1/sprints/not-a-uuid/board returns 400 VALIDATION_ERROR', async () => {
+    const res = await request(makeApp()).get('/api/v1/sprints/not-a-uuid/board');
+    expect(res.status).toBe(400);
+    expect(apiErrorSchema.parse(res.body).error.code).toBe('VALIDATION_ERROR');
   });
   it('GET /api/v1/test-cases/1 is handled by Stream C and returns parameter validation 400', async () => {
     const res = await request(makeApp()).get('/api/v1/test-cases/1');
