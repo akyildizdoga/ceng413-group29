@@ -11,7 +11,7 @@ import { PriorityBadge } from '../../components/ui/PriorityBadge';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { RunHistoryPanel } from '../runs/RunHistoryPanel';
 import { StartRunButton } from '../runs/StartRunButton';
-import { useRequirements } from '../requirements/queries';
+import { useCriteria, useRequirements } from '../requirements/queries';
 import {
   useCopyTestCase,
   useCreateTestStep,
@@ -333,13 +333,16 @@ export function TestCaseDetailPage() {
             {linkedRequirements.data.map((requirement) => (
               <div
                 key={requirement.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 p-3 dark:border-slate-700"
+                className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700"
               >
-                <div>
-                  <p className="font-semibold">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
                     {requirement.key} · {requirement.title}
                   </p>
-                  <StatusBadge status={requirement.status} />
+                  <div className="mt-1">
+                    <StatusBadge status={requirement.status} />
+                  </div>
+                  <RequirementAcceptanceCriteria projectId={project} requirementId={requirement.id} />
                 </div>
                 <Button
                   size="sm"
@@ -361,5 +364,34 @@ export function TestCaseDetailPage() {
         <RunHistoryPanel projectId={project} testCaseId={testCaseIdValue} />
       </div>
     </PageShell>
+  );
+}
+
+function RequirementAcceptanceCriteria({ projectId, requirementId }: { projectId: string; requirementId: string }) {
+  const criteria = useCriteria(projectId, requirementId);
+
+  return (
+    <div className="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-950/60">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+        Acceptance criteria
+      </h3>
+      {criteria.isPending ? (
+        <p role="status" className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          Loading acceptance criteria…
+        </p>
+      ) : criteria.isError ? (
+        <div className="mt-2">
+          <ErrorMessage error={criteria.error} fallback="Acceptance criteria could not be loaded." />
+        </div>
+      ) : criteria.data?.length ? (
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+          {criteria.data.map((criterion) => (
+            <li key={criterion.id}>{criterion.text}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No acceptance criteria.</p>
+      )}
+    </div>
   );
 }
