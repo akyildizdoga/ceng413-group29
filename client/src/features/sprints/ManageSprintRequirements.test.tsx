@@ -117,7 +117,8 @@ describe('ManageSprintRequirements', () => {
       target: { value: epicTwoId },
     });
     expect(within(dialog).queryByText(current.key)).not.toBeInTheDocument();
-    expect(within(dialog).getByText('Reporting')).toBeInTheDocument();
+    const candidateRow = within(dialog).getByRole('row', { name: new RegExp(candidate.key) });
+    expect(within(candidateRow).getByText('Reporting')).toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Search requirements' }), {
       target: { value: candidate.key },
     });

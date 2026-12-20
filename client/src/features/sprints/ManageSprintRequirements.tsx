@@ -60,7 +60,7 @@ function ManageSprintRequirementsDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const requirements = useRequirements(projectId, {});
+  const requirements = useRequirements(projectId, { includeArchived: false });
   const members = useSprintRequirements(projectId, sprintId);
   const epics = useEpics(projectId, true);
   const add = useAddSprintRequirement(projectId, sprintId);
@@ -78,7 +78,10 @@ function ManageSprintRequirementsDialog({
   const selected = selectedIds ?? initialIds;
 
   const epicById = useMemo(() => new Map((epics.data ?? []).map((epic) => [epic.id, epic])), [epics.data]);
-  const currentIds = new Set((members.data ?? []).filter((r) => r.projectId === projectId).map((r) => r.id));
+  const currentIds = useMemo(
+    () => new Set((members.data ?? []).filter((r) => r.projectId === projectId).map((r) => r.id)),
+    [members.data, projectId],
+  );
   const rows = useMemo(() => {
     const byId = new Map((requirements.data ?? []).map((requirement) => [requirement.id, requirement]));
     for (const requirement of members.data ?? []) {
@@ -108,7 +111,7 @@ function ManageSprintRequirementsDialog({
     setSaveError(null);
     try {
       for (const id of currentIds) {
-        if (!selectedIds.has(id)) await remove.mutateAsync(id);
+        if (!selected.has(id)) await remove.mutateAsync(id);
       }
       for (const id of selected) {
         if (selectableIds.has(id) && !currentIds.has(id)) await add.mutateAsync(id);
@@ -131,8 +134,8 @@ function ManageSprintRequirementsDialog({
           Select the requirements for this sprint. Unchecked requirements are removed from the sprint, not deleted.
         </p>
         {loading && <LoadingState label="Loading sprint requirements…" />}
-        {error && <ErrorMessage error={error} />}
-        {saveError && <ErrorMessage error={saveError} />}
+        {Boolean(error) && <ErrorMessage error={error} />}
+        {Boolean(saveError) && <ErrorMessage error={saveError} />}
         {!loading && !error && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
