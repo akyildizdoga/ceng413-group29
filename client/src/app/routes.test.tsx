@@ -11,6 +11,7 @@ describe('application routes', () => {
     ['/', 'Ripple Platform overview'],
     ['/projects', 'Ripple Platform overview'],
     ['/?section=projects', 'Projects'],
+    ['/?section=traceability', 'Traceability Matrix'],
     ['/projects/p1', 'Ripple Platform overview'],
     ['/projects/p1/settings', 'Project settings'],
     ['/projects/p1/epics', 'Epics'],
@@ -20,6 +21,7 @@ describe('application routes', () => {
       'Requirement detail',
     ],
     ['/projects/p1/test-cases', 'Test cases'],
+    ['/projects/p1/traceability', 'Traceability Matrix'],
     ['/projects/p1/test-cases/t1', 'Test case'],
     ['/projects/p1/runs/r1', 'Test run'],
     ['/projects/p1/sprints', 'Sprints'],
@@ -163,7 +165,7 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { name: 'Ripple Platform overview' })).toBeInTheDocument();
     expect(screen.getAllByText('—')).toHaveLength(4);
     expect(screen.getAllByText('No data loaded')).toHaveLength(4);
-    expect(screen.getByText('Traceability')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Traceability' })).toBeInTheDocument();
     expect(screen.getByText('Live status')).toBeInTheDocument();
   });
 
@@ -228,7 +230,7 @@ describe('application routes', () => {
     ).toContain('/projects/' + id);
     fireEvent.click(within(dialog).getByLabelText('Close dialog'));
     const nav = within(screen.getByRole('navigation', { name: 'Project navigation' }));
-    expect(nav.getAllByRole('link')).toHaveLength(6);
+    expect(nav.getAllByRole('link')).toHaveLength(7);
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
     expect(screen.getAllByRole('button', { name: /Switch to (light|dark) mode/ })).toHaveLength(1);
     fireEvent.click(nav.getByRole('link', { name: 'Requirements' }));
@@ -322,7 +324,7 @@ describe('application routes', () => {
     },
   );
 
-  it('shows the six project navigation links on nested project routes', async () => {
+  it('shows project navigation including Traceability after Test cases', async () => {
     mockFetchJson({ name: 'Ripple', version: '1.2.3', database: 'up' });
     const router = createMemoryRouter(appRouteObjects, {
       initialEntries: ['/projects/p1/requirements/r1'],
@@ -335,7 +337,7 @@ describe('application routes', () => {
 
     const navigation = await screen.findByRole('navigation', { name: 'Project navigation' });
     const links = within(navigation).getAllByRole('link');
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(7);
     expect(within(navigation).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/projects/p1');
     expect(within(navigation).getByRole('link', { name: 'Epics' })).toHaveAttribute('href', '/projects/p1/epics');
     expect(within(navigation).getByRole('link', { name: 'Requirements' })).toHaveAttribute(
@@ -345,6 +347,12 @@ describe('application routes', () => {
     expect(within(navigation).getByRole('link', { name: 'Test cases' })).toHaveAttribute(
       'href',
       '/projects/p1/test-cases',
+    );
+    const navLabels = links.map((link) => link.textContent?.trim());
+    expect(navLabels.indexOf('Traceability')).toBe(navLabels.indexOf('Test cases') + 1);
+    expect(within(navigation).getByRole('link', { name: 'Traceability' })).toHaveAttribute(
+      'href',
+      '/projects/p1/traceability',
     );
     expect(within(navigation).getByRole('link', { name: 'Sprints' })).toHaveAttribute('href', '/projects/p1/sprints');
     expect(within(navigation).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/projects/p1/settings');

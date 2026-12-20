@@ -21,6 +21,9 @@ const WorkspaceRequirementsPage = lazy(async () => ({
 const WorkspaceSprintsPage = lazy(async () => ({
   default: (await import('../features/sprints/WorkspaceSprintsPage')).WorkspaceSprintsPage,
 }));
+const TraceabilityPage = lazy(async () => ({
+  default: (await import('../features/traceability/TraceabilityPage')).TraceabilityPage,
+}));
 const RequirementDetailPage = lazy(async () => ({
   default: (await import('../features/requirements/RequirementDetailPage')).RequirementDetailPage,
 }));
@@ -41,6 +44,7 @@ function WorkspacePage() {
   if (section?.id === 'epics') return <WorkspaceEpicsPage />;
   if (section?.id === 'requirements') return <WorkspaceRequirementsPage />;
   if (section?.id === 'sprints') return <WorkspaceSprintsPage />;
+  if (section?.id === 'traceability') return <TraceabilityPage />;
   if (params.get('section') === 'projects') return <ProjectsPage />;
   return !section || section.id === 'dashboard' ? <ProjectDashboardPage /> : <ProjectsPage />;
 }
@@ -61,6 +65,7 @@ export const appRouteObjects: RouteObject[] = [
         element: <RequirementDetailPage />,
       },
       { path: 'projects/:projectId/test-cases', element: <TestCasesPage /> },
+      { path: 'projects/:projectId/traceability', element: <TraceabilityPage /> },
       {
         path: 'projects/:projectId/test-cases/:testCaseId',
         element: <TestCaseDetailPage />,

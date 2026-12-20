@@ -70,3 +70,7 @@ Added a workspace-level Sprints page so the Sprints section opens the form, cros
 ## 2026-12-20 — Codex (GPT-6): PR #29 sprint board review fixes
 
 Restored a compact verified percentage, sprint health and requirement total summary from the existing board response. Disabled sprint submission when the workspace has no valid project and guarded the submit handler. Added regression coverage for empty-project prevention and board status refresh after project invalidation; updated FR-22 / FR-23 notes. `npm run check` passed with TEST_DATABASE_URL configured (593 tests, none skipped); local Docker image build passed. PR description update remains pending because GitHub CLI is not authenticated in this environment.
+
+## 2026-12-20 — Codex (GPT-6): Project Traceability Matrix
+
+Added a workspace-wide Traceability Matrix that opens directly without a project picker, while retaining project-scoped views. Reused existing requirement, epic, sprint, requirement-test, test-step, run-history and run-detail query options; displayed server-derived statuses and retained requirements without test links. The table has one row per test link and labels current test-step definitions separately from snapshots recorded in the latest non-aborted run. No backend or shared contract changes were needed. Added route, navigation, filter, multi-test, unlinked requirement, latest-run snapshot and empty-state tests. `TEST_DATABASE_URL=postgres://postgres@localhost:5432/ripple_test npm run check` passed: 605 tests passed, none failed or skipped. Review remains pending.

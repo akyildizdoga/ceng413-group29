@@ -6,6 +6,7 @@ export const projectSections = [
   { id: 'requirements', label: 'Requirements', group: 'Planning' },
   { id: 'sprints', label: 'Sprints', group: 'Planning' },
   { id: 'test-cases', label: 'Test cases', group: 'Quality' },
+  { id: 'traceability', label: 'Traceability', group: 'Quality' },
   { id: 'settings', label: 'Settings', group: 'Settings' },
 ] as const;
 
