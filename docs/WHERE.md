@@ -59,7 +59,7 @@ client/src/
                             sprint, linked-test and run queries for read-only relationship/status views; shows current
                             E6-derived test status separately from historical run outcomes and reports unavailable data
   features/sprints/         WorkspaceSprintsPage, project sprint list, four-column live board, state changes,
-                            membership and add-requirement picker (Stream A)
+                            membership and live four-column board (Stream A); multi-select requirement management is on sprint detail
     queries.ts                Shared sprint hooks, board query and query keys for every stream
   features/runs/            Test runs, step results, run history, outcome badges and queries (Stream D)
   components/ui/            ParticleBackground canvas, Dialog, Notifications, SettingsIcon, ViewSwitcher and useReorder

@@ -34,6 +34,15 @@ function fillForm(values: { name?: string; goal?: string; startDate?: string; en
 }
 
 describe('SprintsPage', () => {
+  it('shows subtle examples in the empty sprint name and goal fields', async () => {
+    mockApi([{ method: 'GET', path: listPath, body: [] }]);
+    renderPage();
+
+    const form = await screen.findByRole('form', { name: 'Create sprint' });
+    expect(within(form).getByLabelText('Sprint name')).toHaveAttribute('placeholder', 'e.g. Sprint 1');
+    expect(within(form).getByLabelText('Goal')).toHaveAttribute('placeholder', 'Objective for this sprint...');
+  });
+
   it('shows the create form, lists sprint details in a table and displays the active board', async () => {
     const activeSprint = sprint(3, { state: 'active', goal: 'Finish login' });
     mockApi([

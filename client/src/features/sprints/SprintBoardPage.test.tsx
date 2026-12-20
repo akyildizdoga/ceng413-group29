@@ -65,6 +65,24 @@ function api(
         };
       },
     },
+    {
+      method: 'GET',
+      path: `/api/v1/projects/${PROJECT_ID}/epics?includeArchived=true`,
+      body: [
+        {
+          id: makeRequirement(1).epicId,
+          projectId: PROJECT_ID,
+          key: 'RIP-EP-001',
+          title: 'Sprint epic',
+          description: '',
+          priority: 'medium',
+          position: 0,
+          archivedAt: null,
+          createdAt: '2026-12-19T10:00:00.000Z',
+          updatedAt: '2026-12-19T10:00:00.000Z',
+        },
+      ],
+    },
     // Stream D's RunHistoryPanel on this page loads the sprint's runs (FR-24).
     { method: 'GET', path: `${sprintPath}/runs`, body: [] },
     candidates,
@@ -89,14 +107,14 @@ describe('SprintBoardPage', () => {
     for (const name of shown) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     for (const name of hidden) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     const removable = screen.queryByRole('button', { name: 'Remove RIP-REQ-001' });
-    const addPanel = screen.queryByRole('heading', { name: 'Add requirement' });
+    const manageButton = screen.queryByRole('button', { name: 'Manage Requirements' });
     if (state === 'completed') {
       expect(removable).not.toBeInTheDocument();
-      expect(addPanel).not.toBeInTheDocument();
+      expect(manageButton).not.toBeInTheDocument();
       expect(screen.getByText('This sprint is completed and can no longer be changed.')).toBeInTheDocument();
     } else {
       expect(removable).toBeInTheDocument();
-      expect(addPanel).toBeInTheDocument();
+      expect(manageButton).toBeInTheDocument();
     }
   });
 
@@ -397,8 +415,8 @@ describe('SprintBoardPage', () => {
     expect(callsTo(calls, 'DELETE', removePath)).toHaveLength(1);
   });
 
-  describe('add requirement', () => {
-    it('offers only non-archived requirements that are not in the sprint yet, and adds one', async () => {
+  describe('manage requirements', () => {
+    it('preselects sprint members, excludes archived requirements and adds a selected requirement', async () => {
       let members = [makeRequirement(1)];
       const addPath = `${membersPath}/${makeRequirement(2).id}`;
       const calls = api(
@@ -426,16 +444,15 @@ describe('SprintBoardPage', () => {
         },
       );
       renderPage();
+      await loaded();
 
-      const form = await screen.findByRole('form', { name: 'Add requirement' });
-      const select = within(form).getByLabelText('Requirement');
-      const options = within(select)
-        .getAllByRole('option')
-        .map((o) => o.textContent);
-      expect(options).toEqual(['Choose a requirement…', 'RIP-REQ-002 · Requirement 2']);
-
-      fireEvent.change(select, { target: { value: makeRequirement(2).id } });
-      fireEvent.click(within(form).getByRole('button', { name: 'Add to sprint' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Manage Requirements' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Manage Requirements' });
+      expect(await within(dialog).findByRole('checkbox', { name: 'Select RIP-REQ-001' })).toBeChecked();
+      expect(within(dialog).queryByRole('checkbox', { name: 'Select RIP-REQ-003' })).not.toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Select RIP-REQ-002' }));
+      await waitFor(() => expect(within(dialog).getByRole('checkbox', { name: 'Select RIP-REQ-002' })).toBeChecked());
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
 
       expect(await screen.findByText('RIP-REQ-002 · Requirement 2', { selector: 'a' })).toBeInTheDocument();
       expect(callsTo(calls, 'PUT', addPath)).toHaveLength(1);
@@ -457,15 +474,18 @@ describe('SprintBoardPage', () => {
         { method: 'GET', path: candidatesPath, body: [makeRequirement(2)] },
       );
       renderPage();
+      await loaded();
 
-      const form = await screen.findByRole('form', { name: 'Add requirement' });
-      fireEvent.change(within(form).getByLabelText('Requirement'), { target: { value: makeRequirement(2).id } });
-      fireEvent.click(within(form).getByRole('button', { name: 'Add to sprint' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Manage Requirements' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Manage Requirements' });
+      fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'Select RIP-REQ-002' }));
+      await waitFor(() => expect(within(dialog).getByRole('checkbox', { name: 'Select RIP-REQ-002' })).toBeChecked());
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
 
-      expect(await within(form).findByRole('alert')).toHaveTextContent('Requirement is already in sprint "Sprint 2"');
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Requirement is already in sprint "Sprint 2"');
     });
 
-    it('says the list is not available yet while the requirement endpoint is not deployed, and the page keeps working', async () => {
+    it('shows requirement loading errors in the manager while the board remains usable', async () => {
       let sprint = makeSprint();
       const calls = api(
         () => sprint,
@@ -483,16 +503,17 @@ describe('SprintBoardPage', () => {
         { method: 'GET', path: candidatesPath, ...missingRoute('GET', candidatesPath) },
       );
       renderPage();
+      await loaded();
 
-      expect(await screen.findByText('Requirement list not available yet')).toBeInTheDocument();
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Manage Requirements' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Manage Requirements' });
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('No API route for GET');
       expect(callsTo(calls, 'GET', candidatesPath)).toHaveLength(1);
 
       // The rest of the page still works.
       expect(screen.getByText('RIP-REQ-001 · Requirement 1')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Start sprint' }));
       expect(await screen.findByRole('button', { name: 'Complete sprint' })).toBeInTheDocument();
-      expect(screen.getByText('Requirement list not available yet')).toBeInTheDocument();
     });
 
     it.each([
@@ -501,10 +522,12 @@ describe('SprintBoardPage', () => {
     ])('still shows other errors of the requirement list (%s)', async (_case, status, body, message) => {
       api(makeSprint(), [], [], { method: 'GET', path: candidatesPath, status, body });
       renderPage();
+      await loaded();
+      fireEvent.click(screen.getByRole('button', { name: 'Manage Requirements' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Manage Requirements' });
 
       // Other failures are retried once (about a second) before the error shows.
-      expect(await screen.findByRole('alert', {}, { timeout: 4000 })).toHaveTextContent(message);
-      expect(screen.queryByText('Requirement list not available yet')).not.toBeInTheDocument();
+      expect(await within(dialog).findByRole('alert', {}, { timeout: 4000 })).toHaveTextContent(message);
     });
   });
 });

@@ -63,7 +63,12 @@ export function SprintForm({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
           Sprint name
-          <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
+          <input
+            className={inputClass}
+            placeholder="e.g. Sprint 1"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
           <FieldError message={fieldErrors.name} />
         </label>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -78,7 +83,13 @@ export function SprintForm({
         </label>
         <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 sm:col-span-2 xl:col-span-4">
           Goal
-          <textarea className={inputClass} rows={3} value={goal} onChange={(e) => setGoal(e.target.value)} />
+          <textarea
+            className={inputClass}
+            placeholder="Objective for this sprint..."
+            rows={3}
+            value={goal}
+            onChange={(e) => setGoal(e.target.value)}
+          />
           <FieldError message={fieldErrors.goal} />
         </label>
       </div>
