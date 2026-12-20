@@ -20,7 +20,7 @@ describe('application routes', () => {
       'Requirement detail',
     ],
     ['/projects/p1/test-cases', 'Test cases'],
-    ['/projects/p1/test-cases/t1', 'Test case detail'],
+    ['/projects/p1/test-cases/t1', 'Test case'],
     ['/projects/p1/runs/r1', 'Test run'],
     ['/projects/p1/sprints', 'Sprints'],
     ['/projects/p1/sprints/s1', 'Sprint board'],
