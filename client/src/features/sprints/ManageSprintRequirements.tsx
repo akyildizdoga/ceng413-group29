@@ -65,18 +65,11 @@ function ManageSprintRequirementsDialog({
   const epics = useEpics(projectId, true);
   const add = useAddSprintRequirement(projectId, sprintId);
   const remove = useRemoveSprintRequirement(projectId, sprintId);
-  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  const [selectionChanges, setSelectionChanges] = useState<Map<string, boolean>>(() => new Map());
   const [search, setSearch] = useState('');
   const [epicFilter, setEpicFilter] = useState('');
   const [saveError, setSaveError] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
-  const initialIds = new Set(
-    (members.data ?? [])
-      .filter((requirement) => requirement.projectId === projectId)
-      .map((requirement) => requirement.id),
-  );
-  const selected = selectedIds ?? initialIds;
-
   const epicById = useMemo(() => new Map((epics.data ?? []).map((epic) => [epic.id, epic])), [epics.data]);
   const currentIds = useMemo(
     () => new Set((members.data ?? []).filter((r) => r.projectId === projectId).map((r) => r.id)),
@@ -101,23 +94,29 @@ function ManageSprintRequirementsDialog({
   const selectableIds = new Set(
     (requirements.data ?? []).filter((r) => r.projectId === projectId && r.archivedAt === null).map((r) => r.id),
   );
-  const changesPending =
-    [...selected].some((id) => selectableIds.has(id) && !currentIds.has(id)) ||
-    [...currentIds].some((id) => !selected.has(id));
+  const pendingChanges = [...selectionChanges].filter(
+    ([id, shouldBeMember]) => currentIds.has(id) !== shouldBeMember && (!shouldBeMember || selectableIds.has(id)),
+  );
+  const changesPending = pendingChanges.length > 0;
 
   const save = async () => {
     if (!members.data || !requirements.data) return;
     setSaving(true);
     setSaveError(null);
     try {
-      for (const id of currentIds) {
-        if (!selected.has(id)) await remove.mutateAsync(id);
+      // Complete every explicit addition before starting removals. If any add fails (including E12),
+      // no existing membership is removed and the user's intended changes remain available for retry.
+      for (const [id, shouldBeMember] of pendingChanges) {
+        if (shouldBeMember) await add.mutateAsync(id);
       }
-      for (const id of selected) {
-        if (selectableIds.has(id) && !currentIds.has(id)) await add.mutateAsync(id);
+      for (const [id, shouldBeMember] of pendingChanges) {
+        if (!shouldBeMember) await remove.mutateAsync(id);
       }
       onSaved();
     } catch (error) {
+      // Some earlier requests may have succeeded. Re-read server membership and retain only the
+      // user's explicit intent map, so retry applies unsatisfied changes without touching others.
+      await members.refetch();
       setSaveError(error);
     } finally {
       setSaving(false);
@@ -135,7 +134,14 @@ function ManageSprintRequirementsDialog({
         </p>
         {loading && <LoadingState label="Loading sprint requirements…" />}
         {Boolean(error) && <ErrorMessage error={error} />}
-        {Boolean(saveError) && <ErrorMessage error={saveError} />}
+        {Boolean(saveError) && (
+          <div className="space-y-2">
+            <ErrorMessage error={saveError} />
+            <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
+              The save stopped before all changes completed. Membership was refreshed; review the selections and retry.
+            </p>
+          </div>
+        )}
         {!loading && !error && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -202,7 +208,7 @@ function ManageSprintRequirementsDialog({
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                     {rows.map((requirement) => {
-                      const checked = selected.has(requirement.id);
+                      const checked = selectionChanges.get(requirement.id) ?? currentIds.has(requirement.id);
                       const isCurrent = currentIds.has(requirement.id);
                       const canSelect = isCurrent || selectableIds.has(requirement.id);
                       const epic = requirement.epicId ? epicById.get(requirement.epicId) : undefined;
@@ -219,10 +225,10 @@ function ManageSprintRequirementsDialog({
                               disabled={!canSelect || saving}
                               onChange={(event) => {
                                 const isChecked = event.currentTarget.checked;
-                                setSelectedIds((current) => {
-                                  const next = new Set(current ?? initialIds);
-                                  if (isChecked) next.add(requirement.id);
-                                  else next.delete(requirement.id);
+                                setSelectionChanges((current) => {
+                                  const next = new Map(current);
+                                  if (isChecked === currentIds.has(requirement.id)) next.delete(requirement.id);
+                                  else next.set(requirement.id, isChecked);
                                   return next;
                                 });
                               }}

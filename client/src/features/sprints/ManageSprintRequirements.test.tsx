@@ -1,11 +1,20 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { deriveSprintProgress } from '@ripple/shared';
 import { renderWithProviders } from '../../test/render';
-import { PROJECT_ID, SPRINT_ID, callsTo, makeRequirement, makeSprint, mockApi, testQueryClient } from './testApi';
+import {
+  PROJECT_ID,
+  SPRINT_ID,
+  apiError,
+  callsTo,
+  makeRequirement,
+  makeSprint,
+  mockApi,
+  testQueryClient,
+} from './testApi';
 import { ManageSprintRequirements } from './ManageSprintRequirements';
 import { SprintStatusBoard } from './SprintBoardPage';
-import { useSprintBoard } from './queries';
+import { sprintRequirementsKey, useSprintBoard } from './queries';
 import type { Epic } from '@ripple/shared';
 
 const epicOneId = '66666666-6666-4666-8666-666666666666';
@@ -158,5 +167,127 @@ describe('ManageSprintRequirements', () => {
       );
     });
     expect(callsTo(calls, 'GET', boardPath).length).toBeGreaterThan(1);
+  });
+
+  it('keeps existing members when an addition conflicts, refreshes membership and supports retry', async () => {
+    const current = makeRequirement(10);
+    const firstAddition = makeRequirement(11);
+    const conflictingAddition = makeRequirement(12);
+    let members = [current];
+    const failingAddition: { method: string; path: string; status: number; body: unknown } = {
+      method: 'PUT',
+      path: `${sprintPath}/requirements/${conflictingAddition.id}`,
+      status: 409,
+      body: apiError('CONFLICT', 'Requirement is already in another open sprint'),
+    } as const;
+    const calls = mockApi([
+      { method: 'GET', path: requirementsPath, body: [current, firstAddition, conflictingAddition] },
+      { method: 'GET', path: membershipPath, body: () => members },
+      {
+        method: 'GET',
+        path: `/api/v1/projects/${PROJECT_ID}/epics?includeArchived=true`,
+        body: [makeEpic(epicOneId, 'Account setup')],
+      },
+      {
+        method: 'PUT',
+        path: `${sprintPath}/requirements/${firstAddition.id}`,
+        status: 204,
+        body: () => {
+          members = [...members, firstAddition];
+          return undefined;
+        },
+      },
+      failingAddition,
+      {
+        method: 'DELETE',
+        path: `${sprintPath}/requirements/${current.id}`,
+        status: 204,
+        body: () => {
+          members = members.filter((requirement) => requirement.id !== current.id);
+          return undefined;
+        },
+      },
+    ]);
+
+    renderWithProviders(<ManageSprintRequirements projectId={PROJECT_ID} sprintId={SPRINT_ID} />, {
+      queryClient: testQueryClient(),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Requirements' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Manage Requirements' });
+    const currentCheckbox = await within(dialog).findByRole('checkbox', { name: `Select ${current.key}` });
+    fireEvent.click(currentCheckbox);
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: `Select ${firstAddition.key}` }));
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: `Select ${conflictingAddition.key}` }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Requirement is already in another open sprint');
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Membership was refreshed');
+    expect(within(dialog).getByRole('checkbox', { name: `Select ${current.key}` })).not.toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: `Select ${firstAddition.key}` })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: `Select ${conflictingAddition.key}` })).toBeChecked();
+    expect(members.map((requirement) => requirement.id)).toEqual([current.id, firstAddition.id]);
+    expect(callsTo(calls, 'GET', membershipPath).length).toBeGreaterThan(1);
+    expect(callsTo(calls, 'DELETE', `${sprintPath}/requirements/${current.id}`)).toHaveLength(0);
+
+    failingAddition.status = 204;
+    failingAddition.body = () => {
+      members = [...members, conflictingAddition];
+      return undefined;
+    };
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(callsTo(calls, 'PUT', `${sprintPath}/requirements/${firstAddition.id}`)).toHaveLength(1);
+    expect(callsTo(calls, 'PUT', `${sprintPath}/requirements/${conflictingAddition.id}`)).toHaveLength(2);
+    expect(callsTo(calls, 'DELETE', `${sprintPath}/requirements/${current.id}`)).toHaveLength(1);
+    expect(members.map((requirement) => requirement.id)).toEqual([firstAddition.id, conflictingAddition.id]);
+  });
+
+  it('preserves a concurrent membership change when saving only a touched checkbox', async () => {
+    const current = makeRequirement(20);
+    const candidate = makeRequirement(21);
+    const addedElsewhere = makeRequirement(22);
+    let members = [current];
+    const calls = mockApi([
+      { method: 'GET', path: requirementsPath, body: [current, candidate, addedElsewhere] },
+      { method: 'GET', path: membershipPath, body: () => members },
+      {
+        method: 'GET',
+        path: `/api/v1/projects/${PROJECT_ID}/epics?includeArchived=true`,
+        body: [makeEpic(epicOneId, 'Account setup')],
+      },
+      {
+        method: 'PUT',
+        path: `${sprintPath}/requirements/${candidate.id}`,
+        status: 204,
+        body: () => {
+          members = [...members, candidate];
+          return undefined;
+        },
+      },
+    ]);
+    const client = testQueryClient();
+    renderWithProviders(<ManageSprintRequirements projectId={PROJECT_ID} sprintId={SPRINT_ID} />, {
+      queryClient: client,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Requirements' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Manage Requirements' });
+    const currentCheckbox = await within(dialog).findByRole('checkbox', { name: `Select ${current.key}` });
+    await waitFor(() => expect(currentCheckbox).toBeChecked());
+
+    members = [...members, addedElsewhere];
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: sprintRequirementsKey(PROJECT_ID, SPRINT_ID) });
+    });
+    await waitFor(() => expect(client.getQueryData(sprintRequirementsKey(PROJECT_ID, SPRINT_ID))).toHaveLength(2));
+    expect(within(dialog).getByRole('checkbox', { name: `Select ${addedElsewhere.key}` })).toBeChecked();
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: `Select ${candidate.key}` }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(callsTo(calls, 'DELETE', `${sprintPath}/requirements/${current.id}`)).toHaveLength(0);
+    expect(callsTo(calls, 'DELETE', `${sprintPath}/requirements/${addedElsewhere.id}`)).toHaveLength(0);
+    expect(callsTo(calls, 'PUT', `${sprintPath}/requirements/${candidate.id}`)).toHaveLength(1);
+    expect(members.map((requirement) => requirement.id)).toEqual([current.id, addedElsewhere.id, candidate.id]);
   });
 });
