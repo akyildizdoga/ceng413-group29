@@ -1,15 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query';
 import {
-  sprintSchema,
   testRunDetailSchema,
   testRunSchema,
   type RecordStepResultInput,
-  type Sprint,
   type StartRunInput,
   type TestRunDetail,
 } from '@ripple/shared';
 import { apiGet, apiSend } from '../../api/http';
 import { invalidateProject, projectKey } from '../../api/queryKeys';
+import { selectActiveSprint, sprintsQuery } from '../sprints/queries';
 
 // Queries and writes for test runs (FR-18, FR-19). Owner: stream D.
 // Every key sits under projectKey(projectId), so invalidateProject refreshes runs and statuses together.
@@ -18,8 +17,6 @@ export const runKey = (projectId: string, runId: string) => [...projectKey(proje
 
 export const testCaseRunsKey = (projectId: string, testCaseId: string) =>
   [...projectKey(projectId), 'test-cases', testCaseId, 'runs'] as const;
-
-const projectSprintsKey = (projectId: string) => [...projectKey(projectId), 'runs', 'sprints'] as const;
 
 export function runQuery(projectId: string, runId: string) {
   return {
@@ -50,22 +47,15 @@ export function runHistoryQuery({ projectId, testCaseId, requirementId, sprintId
 
 /**
  * The project's sprints: run tags show their names, and a new run may be tagged with the Active one (Q7).
- * Reads Stream A's sprint list endpoint directly: no shared sprint-list hook exists yet; switch to it
- * when Stream A adds one.
+ * Stream A's shared sprint list query, so runs and sprint pages share one cache entry.
  */
 export function projectSprintsQuery(projectId: string) {
-  return {
-    queryKey: projectSprintsKey(projectId),
-    queryFn: () => apiGet(`/api/v1/projects/${projectId}/sprints`, sprintSchema.array()),
-  };
+  return sprintsQuery(projectId);
 }
 
-/** The project's Active sprint, or null. Shares the cached sprint list. */
+/** The project's Active sprint, or null, selected from the shared sprint list. */
 export function activeSprintQuery(projectId: string) {
-  return {
-    ...projectSprintsQuery(projectId),
-    select: (sprints: Sprint[]) => sprints.find((sprint) => sprint.state === 'active') ?? null,
-  };
+  return { ...sprintsQuery(projectId), select: selectActiveSprint };
 }
 
 export const startRun = (testCaseId: string, input: StartRunInput) =>
