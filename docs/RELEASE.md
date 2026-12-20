@@ -2,27 +2,27 @@
 
 A5 final integration report. Tested commit: `main` `16397c0` (PR #31 merged), with `fix/integration` on top. Nothing here means the release is deployed; the release owner builds and deploys on VibeHub.
 
-**Recommendation: NO-GO until the conditions in § 10 are met.** Server, database, image and security checks pass, and the main demo flow passed in a browser (§ 1); parts of the browser checklist are still pending and Stream C has three open UI defects.
+**Recommendation: NO-GO until the conditions in § 10 are met.** Server, database, image and security checks pass, and three manual browser rounds passed the checklist (§ 1; one intermittent console error noted, not investigated), and Stream C has three open UI defects.
 
 ## 1. Functional requirements
 
-Allocation per `docs/FEATURES.md` ([P] interpretation of the instructor's FR groups). "API" = verified on the production image (§ 4); "UI" = code reviewed; "Browser" = manual test below.
+Allocation per `docs/FEATURES.md` ([P] interpretation of the instructor's FR groups). "API" = verified on the production image (§ 4); "UI" = code reviewed; "Browser" = manual rounds 1–3 below (Chrome).
 
-| FR    | Capability                        | Stream | API | UI (code)            | Browser (2026-12-20, Chrome)                                       |
-| ----- | --------------------------------- | ------ | --- | -------------------- | ------------------------------------------------------------------ |
-| 01–02 | Projects: create, edit, archive   | B      | ✅  | ✅                   | Create ✅; edit, archive pending                                   |
-| 03–04 | Epics, priorities, ordering       | B      | ✅  | ✅                   | Create ✅; edit, reorder, archive pending                          |
-| 05–07 | Requirements, criteria, filtering | B      | ✅  | ✅                   | Create and 2 criteria ✅; criteria reorder, filters pending        |
-| 08–13 | Test cases, steps, links, copy    | C      | ✅  | ⚠️ D-1 – D-4 (§ 5)   | Create, 3 steps, link ✅; edit, reorder, copy, unlink pending      |
-| 14–17 | Sprints, membership, states       | A      | ✅  | ✅                   | Create, add requirement, start ✅; complete pending                |
-| 18–19 | Test runs and step results        | D      | ✅  | ✅ (real step count) | ✅ (Start run disabled at 0 steps; actual result required on Fail) |
-| 20–21 | Derived test / requirement status | D      | ✅  | ✅                   | ✅ No Tests → Waiting → Failed → Verified                          |
-| 22–23 | Sprint progress, health, board    | A (A4) | ✅  | ✅                   | ✅ At risk → 100 % verified, All verified                          |
-| 24    | Execution history                 | D      | ✅  | ✅                   | Pending                                                            |
+| FR    | Capability                        | Stream | API | UI (code)            | Browser (Chrome, rounds 1–3)                                                           |
+| ----- | --------------------------------- | ------ | --- | -------------------- | -------------------------------------------------------------------------------------- |
+| 01–02 | Projects: create, edit, archive   | B      | ✅  | ✅                   | ✅ create, rename, archive / restore                                                   |
+| 03–04 | Epics, priorities, ordering       | B      | ✅  | ✅                   | ✅ create, edit, archive / restore, drag reorder kept after reload                     |
+| 05–07 | Requirements, criteria, filtering | B      | ✅  | ✅                   | ✅ (criteria reorder kept after reload; search, priority filter, workspace search)     |
+| 08–13 | Test cases, steps, links, copy    | C      | ✅  | ⚠️ D-1 – D-4 (§ 5)   | ✅ create, edit, steps add / edit / reorder / delete, copy, archive / restore, link    |
+| 14–17 | Sprints, membership, states       | A      | ✅  | ✅                   | ✅ create, start, edit, add requirement, complete (read-only)                          |
+| 18–19 | Test runs and step results        | D      | ✅  | ✅ (real step count) | ✅ (0 steps and empty "Executed by" block Start; actual result required on Fail)       |
+| 20–21 | Derived test / requirement status | D      | ✅  | ✅                   | ✅ No Tests → Waiting → Failed → Verified; E6 (step edit → Waiting, history unchanged) |
+| 22–23 | Sprint progress, health, board    | A (A4) | ✅  | ✅                   | ✅ At risk → 100 % verified, All verified                                              |
+| 24    | Execution history                 | D      | ✅  | ✅                   | ✅ run list, step snapshot after edit, run tagged with the sprint                      |
 
 FR-08 – FR-13 stay "in progress" in `docs/FEATURES.md` until Stream C answers on D-1 – D-3.
 
-### Manual browser test — 2026-12-20, Chrome (desktop), by a team member
+### Manual browser test round 1 — 2026-12-20, Chrome (desktop), by a team member
 
 Production image (`fix/integration` `23fc660`) on a throw-away database, fictional data.
 
@@ -37,7 +37,39 @@ Production image (`fix/integration` `23fc660`) on a throw-away database, fiction
 - ✅ Dark mode (kept after reload) and narrow screen layout.
 - ⚠️ D-4 confirmed: the raw value `not_run` under the test case title.
 - ⚠️ Safari with local `http://`: blank page (§ 7); Chrome works.
-- **Pending:** D-1 – D-3 (need request blocking), completing a sprint, run history pages, Traceability Matrix details, edit / archive / reorder / copy / unlink / filter flows, browser console errors.
+
+### Manual browser test round 2 — 2026-12-20 / 21, Chrome (desktop), by a team member
+
+Production image (`fix/integration` `f756b01`) on a new throw-away database, fictional data. Cross-checked against the server request log and the database of that session.
+
+- ✅ Epic create, edit, archive and restore ("Include archived" shows Archived and Restore).
+- ✅ Requirements (high / low priority); acceptance criteria added and reordered (↑ / ↓ disabled at the ends), order kept after reload.
+- ✅ Requirement search, priority filter and Clear filters; workspace search (Cmd+K) opens the requirement.
+- ✅ Test case created with a requirement link → requirement Waiting for Tests.
+- ✅ Test case title edit; steps added, edited, reordered and deleted, order kept after reload.
+- ✅ Copy (creates "(copy)" test cases); archive, "Include archived" and restore.
+- ✅ Start run needs "Executed by"; run with all steps passed → Passed, read-only.
+- ✅ Run history lists the runs; the step snapshot keeps the old text after the step was edited.
+- ✅ E6: the step was edited after the passed run, so the test became Not Run and the requirement Waiting for Tests; the next passed run made it Verified. Sprints play no part in status derivation (`PRODUCT.md`, `shared/src/status/derive.ts`).
+- ✅ Sprint created, started and edited.
+- ✅ Traceability Matrix (workspace and project), dashboard, `/xyz` Not found page, dark mode kept after reload.
+- ⚠️ D-4 seen again: raw `not_run` in the test case header.
+- ⚠️ Epic reordering: the only control is the "⠿" drag handle next to the epic title on the project Epics page; no button or keyboard alternative (minor, Stream B).
+- ⚠️ DevTools: 5 informational issues "A form field element should have an id or name attribute" (accessibility / autofill hint, non-blocking); 1 red issue seen intermittently on some pages, not investigated.
+- Sprint steps first reported as passed had no matching server request; repeated in round 3.
+
+### Manual browser test round 3 — 2026-12-21 (local time), Chrome, same session
+
+Sprint steps repeated; checked against the server log and the database (times UTC).
+
+- ✅ Requirement added to the Active sprint with "Add requirement" → "Add to sprint" (21:12:09); it lies in its own panel below "Requirements" on the sprint page.
+- ⚠️ New passed run started 30 s later (21:12:39) is **not tagged with the sprint** (run history: Sprint "—"). Expected behaviour, not a defect: a run gets a sprint only when the tester picks the Active sprint in the Start run form's "Sprint" field, which defaults to "No sprint" (Q7 in `docs/DATA_MODEL.md`; `StartRunButton`, `runs.service.ts`). Sprint membership of the requirement does not tag runs, and statuses do not depend on it. Optional improvement for later (Stream D): preselect the Active sprint.
+- ✅ Run started with Sprint = "sprint 1 (Active)" (21:20:57, Passed): tagged with the sprint; the sprint's run list shows it.
+- ✅ Sprint completed with "Complete sprint" and the confirmation (21:22:32): Completed, 100 % verified, 1 requirement, read-only message; the membership is marked completed.
+- ✅ Epic drag-and-drop reorder (21:24:57), order kept after reload; project rename, archive and restore (logged earlier in the session, now reported).
+- Server log of the whole session: 0 requests with 4xx / 5xx.
+- **Noted, not investigated:** one intermittent red DevTools issue on some pages, no functional impact seen.
+- **Not browser-tested:** D-1 – D-3 (need request blocking; Stream C fixes them).
 
 ## 2. Automated tests and CI
 
@@ -52,7 +84,7 @@ Production image (`fix/integration` `23fc660`) on a throw-away database, fiction
 - Trivy 0.77.0 (HIGH/CRITICAL, ignore-unfixed, vulnerabilities and secrets): **0 findings on both images**.
 - BusyBox guard (PR #28): the same check run on the pinned base without the upgrade stops with exit 1 — a vulnerable build fails instead of shipping (`docs/DECISIONS.md`, 2026-12-18 and updates).
 - Runs as uid 1000 (`node`); configuration only from environment variables.
-- **Known moderate alert (Dependabot, GHSA-67mh-4wv8-2f99, esbuild ≤ 0.24.2):** `esbuild@0.18.20` via `drizzle-kit@0.31.11` → `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` (deprecated). Development dependency only; **not in the production image** (`npm ci --omit=dev`; `npm audit --omit=dev` = 0). The advisory concerns esbuild's own development server, which the project does not use. No newer stable `drizzle-kit` drops the dependency. A possible fix (an npm `overrides` entry to esbuild ^0.25) was proposed and not applied; decision pending with the release owner. The alert is not dismissed.
+- **Known moderate alert (Dependabot, GHSA-67mh-4wv8-2f99, esbuild ≤ 0.24.2):** `esbuild@0.18.20` via `drizzle-kit@0.31.11` → `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` (deprecated). Development dependency only; **not in the production image** (`npm ci --omit=dev`; `npm audit --omit=dev` = 0). The advisory concerns esbuild's own development server: no `serve` / `context` call exists in the repository, npm scripts, CI or `drizzle-kit`, and `drizzle-kit` itself loads only its patched `esbuild@0.25.12`. No newer stable `drizzle-kit` drops the dependency; an npm `overrides` entry (esbuild ^0.25) did not take effect in a lock-only trial and reshuffled 81 lock entries, so it was not applied before the freeze. **Existing decision:** `docs/DECISIONS.md` "Accepted dev-only findings" (Phase 0, 2026-12-12) covers these findings; **re-confirmation for this release by the release owner is pending.** The alert is not dismissed.
 - VibeHub build architecture: **to be confirmed by the release owner** (both architectures pass today).
 
 ## 4. Production image smoke test and database
@@ -75,7 +107,7 @@ Production image (amd64) on a throw-away database:
 
 Verified: Start run receives the real step count; every write refreshes the project (`invalidateProject`); responses are parsed with the shared Zod schemas; copy, reorder, archive / restore and link / unlink persist (API).
 
-## 6. Traceability Matrix (PR #31) — code review, browser pending
+## 6. Traceability Matrix (PR #31) — code review; workspace and project views passed in the browser (round 2)
 
 - ✅ Shows the server-derived test status and the latest run outcome in separate columns; no status is computed in the client.
 - ✅ Latest run skips aborted runs; archived tests are filtered out of links; requirements without tests stay visible.
@@ -116,10 +148,10 @@ Verified: Start run receives the real step count; every write refreshes the proj
 
 ## 10. Conditions for GO
 
-1. Remaining browser checks (§ 1 Pending) passed by a team member; the main flow, two-window live update and light / dark mode already passed.
+1. Browser checklist passed (§ 1, rounds 1–3); the intermittent console error stays noted, not investigated.
 2. D-1, D-2 and D-3 fixed by Stream C, or accepted in writing by the team as known limitations.
 3. D-5 fixed (test only).
-4. Decision recorded on the esbuild alert (§ 3).
+4. Release owner re-confirms the existing dev-only decision (§ 3).
 5. FR-08 – FR-13 set to done in `docs/FEATURES.md` after 1–2.
 
 ## 11. Market listing (proposal — not published)

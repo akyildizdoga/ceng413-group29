@@ -51,7 +51,7 @@ Check: `GET /healthz` → `{"status":"ok"}`, `GET /readyz` → `{"status":"ready
 | 7   | Sprints → create "Sprint 1"                                          | Sprint listed as Planned                                                            | FR-14      |
 | 8   | Sprint → add the requirement                                         | Requirement in the sprint; adding it to a second open sprint is refused             | FR-15, E12 |
 | 9   | Start the sprint                                                     | Sprint Active; starting another sprint of the project is refused                    | FR-17, E13 |
-| 10  | Test case → Start run (tester "QA Demo", Sprint 1)                   | Run page opens with copies of both steps                                            | FR-18      |
+| 10  | Test case → Start run (tester "QA Demo", field Sprint = "Sprint 1")  | Run page opens with copies of both steps                                            | FR-18      |
 | 11  | Step 2 → Fail without an actual result, then with "Error 500 on pay" | First refused (actual result required); then accepted                               | FR-19, E16 |
 | 12  | Step 1 → Pass                                                        | Complete is possible only once every step is recorded                               | Q19        |
 | 13  | Complete the run                                                     | Run outcome **Failed**; the run is read-only                                        | FR-19      |
@@ -63,7 +63,7 @@ Check: `GET /healthz` → `{"status":"ok"}`, `GET /readyz` → `{"status":"ready
 | 19  | Start a new run, pass both steps, complete                           | Run outcome **Passed**                                                              | FR-18, 19  |
 | 20  | Requirement page                                                     | Requirement **Verified** (all linked tests passed)                                  | FR-21      |
 | 21  | Sprint board, dashboard, Traceability Matrix                         | Verified column; 100 %, health All verified; matrix shows Passed and the latest run | FR-22, 23  |
-| 22  | Complete the sprint                                                  | Sprint Completed; editing, adding and removing requirements are refused (read-only) | FR-17      |
+| 22  | "Complete sprint", then confirm in "Complete this sprint?"           | Sprint Completed; editing, adding and removing requirements are refused (read-only) | FR-17      |
 
 Traceability to show: Epic → Requirement (detail page) → linked Test Case → its ordered Steps → Run page with each step's result and actual result; the same chain in one view in the Traceability Matrix.
 
@@ -92,4 +92,11 @@ Traceability to show: Epic → Requirement (detail page) → linked Test Case �
   - ✅ Dark mode kept after reload; narrow screen layout.
   - ⚠️ Raw `not_run` under the test case title (D-4 in `docs/RELEASE.md`).
   - ⚠️ Safari on local `http://` shows a blank page (`docs/RELEASE.md` § 7); use Chrome or Firefox locally.
-- **Pending:** sprint completion, run history, Traceability Matrix details, Stream C error and edit-while-polling cases (D-1 – D-3), browser console check.
+- 2026-12-20 / 21, `fix/integration` `f756b01`, production image, **Chrome** (desktop), round 2 by a team member, checked against the server log:
+  - ✅ Epic edit / archive / restore; criteria reorder; requirement search, filters and workspace search; test case edit, step edit / reorder / delete, copy, archive / restore, link.
+  - ✅ Run history and step snapshot after a step edit; E6 (edited step → Waiting for Tests until the next run).
+  - ✅ Traceability Matrix (workspace and project), dashboard, Not found page, dark mode after reload.
+  - ⚠️ D-4 again; epic reorder is drag-only (handle "⠿" on the project Epics page); 5 informational form-field issues and 1 intermittent red issue in DevTools.
+- 2026-12-21, round 3 (same session): ✅ step 8, requirement added with "Add to sprint" (panel below "Requirements" on the sprint page); ✅ step 10, run started with Sprint = "sprint 1 (Active)" is tagged with the sprint (a run left at "No sprint" is not — expected, Q7); ✅ step 22, sprint completed after confirming "Complete this sprint?": Completed, 100 % verified, read-only.
+- 2026-12-21, round 3: ✅ epic drag-and-drop reorder kept after reload; ✅ project rename, archive and restore.
+- **Open:** one intermittent red DevTools issue (noted, not investigated); Stream C error and edit-while-polling cases (D-1 – D-3) are not browser-tested.
