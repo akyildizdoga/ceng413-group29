@@ -15,9 +15,10 @@ import { PageShell } from '../../components/ui/PageShell';
 import { Panel } from '../../components/ui/Panel';
 import { PriorityBadge } from '../../components/ui/PriorityBadge';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { useEpics } from '../epics/queries';
 import { RunHistoryPanel } from '../runs/RunHistoryPanel';
-import { AddRequirementPanel } from './AddRequirementPanel';
 import { completionWarning } from './completionWarning';
+import { ManageSprintRequirements } from './ManageSprintRequirements';
 import {
   useCompleteSprint,
   useDeleteSprint,
@@ -77,6 +78,7 @@ export function SprintBoardPage() {
         data && !editing && !confirming ? (
           <SprintActions
             sprint={data}
+            projectId={projectId}
             starting={start.isPending}
             onEdit={() => {
               update.reset();
@@ -146,15 +148,6 @@ export function SprintBoardPage() {
             <SprintStatusBoard query={board} />
             <div className="space-y-5">
               <RequirementsPanel projectId={projectId} sprint={data} requirements={requirements} />
-              {data.state !== 'completed' && (
-                <Panel title="Add requirement">
-                  <AddRequirementPanel
-                    projectId={projectId}
-                    sprintId={sprintId}
-                    memberIds={new Set((requirements.data ?? []).map((r) => r.id))}
-                  />
-                </Panel>
-              )}
               <RunHistoryPanel projectId={projectId} sprintId={sprintId} />
             </div>
           </div>
@@ -165,6 +158,7 @@ export function SprintBoardPage() {
 }
 
 export function SprintStatusBoard({ query }: { query: ReturnType<typeof useSprintBoard> }) {
+  const epics = useEpics(query.data?.sprint.projectId ?? '', true);
   if (query.isPending) return <LoadingState label="Loading sprint board…" />;
   if (query.isError) return <ErrorMessage error={query.error} />;
   const board = query.data;
@@ -189,14 +183,22 @@ export function SprintStatusBoard({ query }: { query: ReturnType<typeof useSprin
       </div>
       <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         {REQUIREMENT_STATUSES.map((status) => (
-          <SprintStatusColumn key={status} board={board} status={status} />
+          <SprintStatusColumn key={status} board={board} epics={epics.data ?? []} status={status} />
         ))}
       </div>
     </section>
   );
 }
 
-function SprintStatusColumn({ board, status }: { board: SprintBoard; status: RequirementStatus }) {
+function SprintStatusColumn({
+  board,
+  epics,
+  status,
+}: {
+  board: SprintBoard;
+  epics: ReturnType<typeof useEpics>['data'];
+  status: RequirementStatus;
+}) {
   const requirements = board.requirements.filter((requirement) => requirement.status === status);
   const tone = {
     no_tests: {
@@ -246,6 +248,9 @@ function SprintStatusColumn({ board, status }: { board: SprintBoard; status: Req
                 <span className="mt-2 block">
                   <PriorityBadge priority={requirement.priority} />
                 </span>
+                <span className="mt-2 block text-xs text-slate-500 dark:text-slate-400">
+                  Epic: {epics?.find((epic) => epic.id === requirement.epicId)?.title ?? '—'}
+                </span>
               </Link>
             </li>
           ))}
@@ -259,6 +264,7 @@ function SprintStatusColumn({ board, status }: { board: SprintBoard; status: Req
 
 function SprintActions({
   sprint,
+  projectId,
   starting,
   onEdit,
   onStart,
@@ -266,6 +272,7 @@ function SprintActions({
   onDelete,
 }: {
   sprint: Sprint;
+  projectId: string;
   starting: boolean;
   onEdit: () => void;
   onStart: () => void;
@@ -275,6 +282,7 @@ function SprintActions({
   if (sprint.state === 'completed') return null;
   return (
     <div className="flex flex-wrap gap-2">
+      <ManageSprintRequirements projectId={projectId} sprintId={sprint.id} />
       <Button variant="secondary" onClick={onEdit}>
         Edit
       </Button>

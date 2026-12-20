@@ -6,11 +6,13 @@ export function Dialog({
   children,
   onClose,
   busy = false,
+  className = '',
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   busy?: boolean;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -29,9 +31,9 @@ export function Dialog({
         event.preventDefault();
         if (!busy) onClose();
       }}
-      className="m-auto max-h-[90dvh] w-[min(35rem,94vw)] rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl"
+      className={`m-auto max-h-[90dvh] w-[min(35rem,94vw)] rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${className}`}
     >
-      <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
+      <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-6 py-4 dark:border-slate-700">
         <h2 id={heading} className="text-lg font-semibold tracking-tight">
           {title}
         </h2>
@@ -40,7 +42,7 @@ export function Dialog({
           aria-label="Close dialog"
           disabled={busy}
           onClick={onClose}
-          className="grid size-8 place-items-center rounded-lg text-xl text-slate-500 hover:bg-slate-100"
+          className="grid size-8 place-items-center rounded-lg text-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
         >
           ×
         </button>
