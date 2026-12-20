@@ -14,7 +14,7 @@ export function TestCaseStatusCard({
   for (const item of items ?? []) counts[item.status]++;
 
   return (
-    <Card className="mt-5 p-5" aria-label="Test case status">
+    <Card className="h-full p-5" aria-label="Test case status">
       <h2 className="font-semibold text-slate-900 dark:text-slate-100">Test case status</h2>
       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Current status from test execution</p>
       {error ? (

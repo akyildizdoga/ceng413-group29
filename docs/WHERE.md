@@ -54,6 +54,9 @@ client/src/
   features/requirements/    WorkspaceRequirementsPage, RequirementsPage, RequirementDetailPage, RequirementTable,
                             RequirementFilters, queries and tests (Stream B)
   features/test-cases/      Test case list/detail, step editor, requirement links, copy actions and tests (Stream C)
+  features/traceability/    Workspace-wide or project-scoped Traceability Matrix; combines existing epic, requirement,
+                            sprint, linked-test and run queries for read-only relationship/status views; shows current
+                            E6-derived test status separately from historical run outcomes and reports unavailable data
   features/sprints/         WorkspaceSprintsPage, project sprint list, four-column live board, state changes,
                             membership and add-requirement picker (Stream A)
     queries.ts                Shared sprint hooks, board query and query keys for every stream

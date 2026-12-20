@@ -98,6 +98,24 @@ function TestCaseIcon({ className = 'h-5 w-5' }: IconProps) {
   );
 }
 
+function TraceabilityIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <circle cx="5" cy="12" r="2.2" />
+      <circle cx="19" cy="5" r="2.2" />
+      <circle cx="19" cy="19" r="2.2" />
+      <path d="m7.1 11 9.7-5M7.1 13l9.7 5" />
+    </svg>
+  );
+}
+
 function ProjectsIcon({ className = 'h-5 w-5' }: IconProps) {
   return (
     <svg
@@ -138,6 +156,7 @@ const icons = {
   requirements: DocumentIcon,
   sprints: CalendarIcon,
   'test-cases': TestCaseIcon,
+  traceability: TraceabilityIcon,
   settings: SettingsIcon,
 };
 
