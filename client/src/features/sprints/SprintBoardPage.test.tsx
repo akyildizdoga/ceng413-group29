@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import type { RequirementWithStatus, Sprint, SprintState } from '@ripple/shared';
+import { deriveSprintProgress, type RequirementWithStatus, type Sprint, type SprintState } from '@ripple/shared';
 import { RunHistoryPanel } from '../runs/RunHistoryPanel';
 import type * as RunHistoryModule from '../runs/RunHistoryPanel';
 import { renderWithProviders } from '../../test/render';
@@ -27,6 +27,7 @@ vi.mock('../runs/RunHistoryPanel', async (importOriginal) => {
 
 const sprintPath = `/api/v1/sprints/${SPRINT_ID}`;
 const membersPath = `${sprintPath}/requirements`;
+const boardPath = `${sprintPath}/board`;
 const candidatesPath = `/api/v1/projects/${PROJECT_ID}/requirements`;
 
 function renderPage() {
@@ -49,6 +50,20 @@ function api(
   return mockApi([
     { method: 'GET', path: sprintPath, body: sprint },
     { method: 'GET', path: membersPath, body: members },
+    {
+      method: 'GET',
+      path: boardPath,
+      body: () => {
+        const currentSprint = typeof sprint === 'function' ? sprint() : sprint;
+        const allMembers = typeof members === 'function' ? members() : members;
+        const activeMembers = allMembers.filter((member) => !member.archivedAt);
+        return {
+          sprint: currentSprint,
+          requirements: activeMembers,
+          progress: deriveSprintProgress(activeMembers.map((member) => member.status)),
+        };
+      },
+    },
     // Stream D's RunHistoryPanel on this page loads the sprint's runs (FR-24).
     { method: 'GET', path: `${sprintPath}/runs`, body: [] },
     candidates,
@@ -101,6 +116,46 @@ describe('SprintBoardPage', () => {
       'href',
       `/projects/${PROJECT_ID}/requirements/${makeRequirement(1).id}`,
     );
+  });
+
+  it('shows the four live status columns without the separate progress card, excluding archived members', async () => {
+    api(makeSprint({ state: 'active' }), [
+      makeRequirement(1, { status: 'no_tests' }),
+      makeRequirement(2, { status: 'waiting' }),
+      makeRequirement(3, { status: 'failed' }),
+      makeRequirement(4, { status: 'verified' }),
+      makeRequirement(5, { status: 'failed', archivedAt: '2026-12-19T11:00:00.000Z' }),
+    ]);
+    renderPage();
+
+    const board = await screen.findByRole('region', { name: 'Sprint board columns' });
+    expect(within(board).queryByRole('progressbar', { name: 'Verified requirements' })).not.toBeInTheDocument();
+    expect(within(board).queryByText('25%')).not.toBeInTheDocument();
+    expect(within(board).getByRole('region', { name: 'No Tests requirements' })).toHaveTextContent('RIP-REQ-001');
+    expect(within(board).getByRole('region', { name: 'Waiting for Tests requirements' })).toHaveTextContent(
+      'RIP-REQ-002',
+    );
+    expect(within(board).getByRole('region', { name: 'Failed requirements' })).toHaveTextContent('RIP-REQ-003');
+    expect(within(board).getByRole('region', { name: 'Verified requirements' })).toHaveTextContent('RIP-REQ-004');
+    expect(within(board).queryByText('RIP-REQ-005')).not.toBeInTheDocument();
+    expect(within(board).getByRole('link', { name: /RIP-REQ-004.*Requirement 4/ })).toHaveAttribute(
+      'href',
+      `/projects/${PROJECT_ID}/requirements/${makeRequirement(4).id}`,
+    );
+    expect(screen.getByRole('list', { name: 'Sprint requirements' })).toHaveTextContent('(archived)');
+  });
+
+  it('keeps the empty status columns when a sprint has no requirements', async () => {
+    api(makeSprint(), []);
+    renderPage();
+
+    const board = await screen.findByRole('region', { name: 'Sprint board columns' });
+    expect(within(board).queryByText('No active requirements')).not.toBeInTheDocument();
+    expect(within(board).getByRole('region', { name: 'Waiting for Tests requirements' })).toHaveTextContent(
+      'No requirements',
+    );
+    expect(within(board).getByRole('region', { name: 'Failed requirements' })).toHaveTextContent('No requirements');
+    expect(within(board).getByRole('region', { name: 'Verified requirements' })).toHaveTextContent('No requirements');
   });
 
   it('keeps passing the sprint to the run history panel (stream D interface)', async () => {
@@ -289,11 +344,11 @@ describe('SprintBoardPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     const form = screen.getByRole('form', { name: 'Edit sprint' });
-    expect(within(form).getByLabelText('Name')).toHaveValue('Sprint 1');
-    fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Sprint 1b' } });
+    expect(within(form).getByLabelText('Sprint name')).toHaveValue('Sprint 1');
+    fireEvent.change(within(form).getByLabelText('Sprint name'), { target: { value: 'Sprint 1b' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByText('Sprint 1b')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sprint 1b' })).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Edit sprint' })).not.toBeInTheDocument();
     const [, init] = callsTo(calls, 'PATCH', sprintPath)[0] as [string, RequestInit];
     expect(JSON.parse(init.body as string)).toMatchObject({ name: 'Sprint 1b' });

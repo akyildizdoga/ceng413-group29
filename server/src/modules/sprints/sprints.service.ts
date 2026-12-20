@@ -1,5 +1,12 @@
-import { and, asc, eq, getTableColumns, ne } from 'drizzle-orm';
-import type { CreateSprintInput, RequirementWithStatus, Sprint, UpdateSprintInput } from '@ripple/shared';
+import { and, asc, eq, getTableColumns, isNull, ne } from 'drizzle-orm';
+import {
+  deriveSprintProgress,
+  type CreateSprintInput,
+  type RequirementWithStatus,
+  type Sprint,
+  type SprintBoard,
+  type UpdateSprintInput,
+} from '@ripple/shared';
 import type { Db, DbOrTx, Tx } from '../../db/client.js';
 import { assertProjectWritable } from '../../db/helpers.js';
 import { projects, requirements, sprintRequirements, sprints } from '../../db/schema/index.js';
@@ -191,20 +198,39 @@ function toRequirementWithStatus(row: RequirementRow, status: RequirementWithSta
  * The sprint's requirements, by key, each with its current status from stream D's status service.
  * Archived requirements are included (archivedAt set); the board leaves them out (E10).
  */
-export async function listSprintRequirements(db: Db, sprintId: string): Promise<RequirementWithStatus[]> {
+export async function listSprintRequirements(
+  db: Db,
+  sprintId: string,
+  options: { includeArchived?: boolean } = {},
+): Promise<RequirementWithStatus[]> {
   await findSprint(db, sprintId);
   // Read-only join into stream B's table (allowed for rule checks and views, docs/MODULES.md).
   const rows = await db
     .select(getTableColumns(requirements))
     .from(sprintRequirements)
     .innerJoin(requirements, eq(requirements.id, sprintRequirements.requirementId))
-    .where(eq(sprintRequirements.sprintId, sprintId))
+    .where(
+      options.includeArchived === false
+        ? and(eq(sprintRequirements.sprintId, sprintId), isNull(requirements.archivedAt))
+        : eq(sprintRequirements.sprintId, sprintId),
+    )
     .orderBy(asc(requirements.key));
   const statuses = await getRequirementStatuses(
     db,
     rows.map((r) => r.id),
   );
   return rows.map((row) => toRequirementWithStatus(row, statuses.get(row.id)!));
+}
+
+/** Live board data: active requirements with bulk-derived statuses and shared progress/health rules. */
+export async function getSprintBoard(db: Db, sprintId: string): Promise<SprintBoard> {
+  const sprint = toSprint(await findSprint(db, sprintId));
+  const requirements = await listSprintRequirements(db, sprintId, { includeArchived: false });
+  return {
+    sprint,
+    requirements,
+    progress: deriveSprintProgress(requirements.map((requirement) => requirement.status)),
+  };
 }
 
 /**

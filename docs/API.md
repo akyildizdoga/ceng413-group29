@@ -63,7 +63,7 @@ Under `/api/v1`. List filters combine with AND. Search matches literal text in k
 | GET        | `/api/v1/test-cases/:id/requirements`        | List requirements linked to a test case | —                           |
 | POST       | `/api/v1/test-cases/:id/copy`                | Copy a test case                        | `copyTestCaseSchema`        |
 
-### Sprints (stream A, FR-14 – FR-17)
+### Sprints (stream A, FR-14 – FR-17, FR-22 – FR-23)
 
 All under `/api/v1`. Writes in an archived project → `422` (E17). Rules: `server/src/modules/sprints/sprints.service.ts`.
 
@@ -77,6 +77,7 @@ All under `/api/v1`. Writes in an archived project → `422` (E17). Rules: `serv
 | POST   | `/sprints/:sprintId/start`                       | Planned → Active, sets `startedAt`                                          | → `sprintSchema`                          | 422 not Planned; 409 another sprint of the project is Active (E13)                                 |
 | POST   | `/sprints/:sprintId/complete`                    | Active → Completed, sets `completedAt`; allowed with unfinished items (E14) | → `sprintSchema`                          | 422 not Active                                                                                     |
 | GET    | `/sprints/:sprintId/requirements`                | The sprint's requirements by key, with current status (archived included)   | → `requirementWithStatusSchema[]`         | —                                                                                                  |
+| GET    | `/sprints/:sprintId/board`                       | Live statuses, counts, verified percentage and health                       | → `sprintBoardSchema`                     | —                                                                                                  |
 | PUT    | `/sprints/:sprintId/requirements/:requirementId` | Add a requirement; adding it again is a no-op                               | → 204                                     | 422 Completed; 404 not in this project; 422 archived requirement; 409 in another open sprint (E12) |
 | DELETE | `/sprints/:sprintId/requirements/:requirementId` | Remove a requirement (also from an Active sprint); runs keep their history  | → 204                                     | 422 Completed; 404 not in the sprint                                                               |
 
@@ -108,4 +109,3 @@ All under `/api/v1`. No pagination, no optimistic concurrency (`docs/DATA_MODEL.
 | C      | Links / traceability | `GET /requirements/:id/tests` · `PUT` `DELETE /requirements/:id/tests/:testCaseId` · `GET /requirements/:id/trace`                                                               | —                                                                               |
 | C      | Test cases           | `GET` `POST /projects/:pid/test-cases` · `GET` `PATCH /test-cases/:id` · archive / unarchive · `POST /test-cases/:id/copy`                                                       | `createTestCaseSchema`, `updateTestCaseSchema`, `copyTestCaseSchema`            |
 | C      | Steps                | `GET` `POST /test-cases/:id/steps` · `PATCH` `DELETE /steps/:id` · `PUT /test-cases/:id/steps/order`                                                                             | `createTestStepSchema`, `updateTestStepSchema`, `reorderSchema`                 |
-| A      | Board                | `GET /sprints/:id/board`                                                                                                                                                         | response `sprintBoardSchema`                                                    |

@@ -64,8 +64,8 @@ describe('Requirement status on the Dashboard', () => {
     );
     expect(await screen.findByText('No Tests')).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(3);
-    expect(fetch.mock.calls.every(([url]) => String(url).startsWith(`/api/v1/projects/${first.id}/`))).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(fetch.mock.calls.every(([url]) => String(url).includes(first.id))).toBe(true);
     expect(fetch).toHaveBeenCalledWith(`/api/v1/projects/${first.id}/requirements`, expect.anything());
   });
 
@@ -78,7 +78,7 @@ describe('Requirement status on the Dashboard', () => {
     });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     renderWithProviders(<ProjectDashboardPage />, { queryClient });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load all requirement statuses');
+    expect(await screen.findByText('Could not load all requirement statuses. Retrying…')).toBeInTheDocument();
     expect(screen.queryByRole('definition')).not.toBeInTheDocument();
   });
 

@@ -18,6 +18,21 @@
   --color-red-700: #ffa6b3;
 }
 
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: #f8fafc;
+}
+
+:root.dark body {
+  background-color: #020617;
+}
+
 @layer utilities {
   /* Keep Tailwind's slate scale intact for components with explicit dark variants. */
   :where(.dark) .text-slate-900,

@@ -47,3 +47,21 @@ Every AI-assisted contribution is recorded here (newest first). Record what the 
 ## 2026-12-20 — Codex (GPT-6): PR #27 review fixes
 
 Fixed dashboard requirement creation routing, completed sprint names in the workspace requirements table, and duplicate sprint queries. Restored sprint hook documentation and added regression tests. An initial create-intent effect omitted multi-project handling; review caught it, and the flow now opens the project picker. The team should review the changes before they are committed.
+
+## 2026-12-20 — Codex (GPT-6): A4 sprint board and project dashboard
+
+Implemented the sprint board API and UI, project dashboard sprint progress and test status summaries, focused regression tests, and A4 documentation. Actual AI mistake and correction: the first integration assertion assumed requirements would return in fixture creation order; the endpoint sorts by requirement key, so the test now asserts statuses by requirement ID. Human review: Gülce's A4 brief is the acceptance basis; peer review is pending.
+
+## 2026-12-20 — Codex (GPT-6): Theme-aware particle backdrop
+
+Added a reusable canvas network behind the shared application layout. It scales particle density with viewport area, uses a capped 30 fps animation, follows the existing theme, responds gently to mouse movement, pauses for hidden tabs and reduced-motion preferences, and cleans up its animation frame and listeners. Increased node density and motion slightly after Gülce's visual feedback. Added focused tests for static reduced-motion rendering, theme changes, responsive density, pointer response and animation cleanup. An early layer plan would have left the canvas hidden behind opaque page backgrounds; kept their base colors on the document and made only page-level backgrounds transparent so the canvas stays behind content. Human review is pending.
+
+## 2026-12-20 — Codex (GPT-6): Sprint page design update
+
+Adapted the project sprint page to the supplied visual references: persistent create form, sprint table with state, dates and live status counts, selectable sprint board, and color-coded No Tests, Waiting, Failed and Verified columns. Removed the separate board progress/empty-state card after Gülce's follow-up; status counts remain in the list and columns. Kept project scope and lifecycle actions from the current app. Updated sprint page tests. Initial test runs exposed selectors that still targeted previous form labels, list groups and the removed progress card; updated the tests to assert current behavior. Human review is pending.
+
+Added Planned, Active and Completed as Sprint List filters after Gülce requested these states but chose not to change sprint creation rules or the shared API contract. Verified the filter with a UI regression assertion; the create form continues to create Planned sprints.
+
+## 2026-12-20 — Codex (GPT-6): Workspace sprint navigation and requirement project columns
+
+Added a workspace-level Sprints page so the Sprints section opens the form, cross-project sprint list and board directly. Added Project Name and Project ID before Requirement ID in the workspace requirements table. Kept the existing sprint API and status lifecycle; added UI regression coverage and updated FEATURES / WHERE pointers. Human review is pending.

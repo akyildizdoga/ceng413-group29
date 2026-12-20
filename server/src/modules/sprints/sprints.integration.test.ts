@@ -2,7 +2,14 @@ import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { apiErrorSchema, requirementWithStatusSchema, sprintSchema, type SprintState } from '@ripple/shared';
+import {
+  apiErrorSchema,
+  requirementWithStatusSchema,
+  sprintBoardSchema,
+  sprintSchema,
+  testRunDetailSchema,
+  type SprintState,
+} from '@ripple/shared';
 import type { Db } from '../../db/client.js';
 import { sprintRequirements, sprints, stepResults, testRunRequirements, testRuns } from '../../db/schema/index.js';
 import { createTestApp } from '../../test/app.js';
@@ -130,10 +137,107 @@ describe.skipIf(!testDatabaseUrl)('sprints API', () => {
         status: 404,
         code: 'NOT_FOUND',
       },
+      { case: 'board of unknown sprint', path: `/api/v1/sprints/${MISSING_ID}/board`, status: 404, code: 'NOT_FOUND' },
+      {
+        case: 'board with malformed id',
+        path: '/api/v1/sprints/not-a-uuid/board',
+        status: 400,
+        code: 'VALIDATION_ERROR',
+      },
     ])('$status $code: $case', async ({ path, status, code }) => {
       const res = await api().get(path);
       expect(res.status).toBe(status);
       expect(errorCode(res.body)).toBe(code);
+    });
+  });
+
+  describe('live sprint board (FR-22, FR-23)', () => {
+    it('returns all four current statuses, excludes archived requirements, and derives progress', async () => {
+      const { project, requirement } = await newProject();
+      const [noTests, waiting, failed, verified, archived] = await Promise.all([
+        requirement(),
+        requirement(),
+        requirement(),
+        requirement(),
+        requirement(true),
+      ]);
+      const sprint = await insertSprint(db, project, { state: 'active' });
+      for (const member of [noTests, waiting, failed, verified, archived]) await insertMembership(db, sprint, member);
+
+      const waitingTest = await insertTestCase(db, project);
+      await insertLink(db, waiting, waitingTest.testCase);
+      const failedTest = await insertTestCase(db, project);
+      await insertLink(db, failed, failedTest.testCase);
+      await insertRun(db, failedTest.testCase, failedTest.steps, { outcomes: ['failed', 'passed'], sprint });
+      const verifiedTest = await insertTestCase(db, project);
+      await insertLink(db, verified, verifiedTest.testCase);
+      await insertRun(db, verifiedTest.testCase, verifiedTest.steps, { outcomes: ['passed', 'passed'], sprint });
+
+      const board = sprintBoardSchema.parse((await api().get(`/api/v1/sprints/${sprint.id}/board`).expect(200)).body);
+
+      expect(board.sprint.id).toBe(sprint.id);
+      expect(new Set(board.requirements.map((row) => row.id))).toEqual(
+        new Set([noTests, waiting, failed, verified].map((row) => row.id)),
+      );
+      expect(Object.fromEntries(board.requirements.map((row) => [row.id, row.status]))).toEqual({
+        [noTests.id]: 'no_tests',
+        [waiting.id]: 'waiting',
+        [failed.id]: 'failed',
+        [verified.id]: 'verified',
+      });
+      expect(board.progress).toEqual({
+        total: 4,
+        counts: { no_tests: 1, waiting: 1, failed: 1, verified: 1 },
+        verifiedPercent: 25,
+        health: 'at_risk',
+      });
+    });
+
+    it('returns zero progress and empty health for a sprint without requirements', async () => {
+      const { project } = await newProject();
+      const sprint = await insertSprint(db, project);
+
+      const board = sprintBoardSchema.parse((await api().get(`/api/v1/sprints/${sprint.id}/board`).expect(200)).body);
+
+      expect(board.requirements).toEqual([]);
+      expect(board.progress).toEqual({
+        total: 0,
+        counts: { no_tests: 0, waiting: 0, failed: 0, verified: 0 },
+        verifiedPercent: 0,
+        health: 'empty',
+      });
+    });
+
+    it('reflects a newly passing execution in the next board read', async () => {
+      const { project, requirement } = await newProject();
+      const member = await requirement();
+      const sprint = await insertSprint(db, project, { state: 'active' });
+      await insertMembership(db, sprint, member);
+      const test = await insertTestCase(db, project);
+      await insertLink(db, member, test.testCase);
+
+      const before = sprintBoardSchema.parse((await api().get(`/api/v1/sprints/${sprint.id}/board`)).body);
+      expect(before.requirements[0]?.status).toBe('waiting');
+
+      const started = testRunDetailSchema.parse(
+        (
+          await api()
+            .post(`/api/v1/test-cases/${test.testCase.id}/runs`)
+            .send({ executedBy: 'QA Tester', sprintId: sprint.id })
+            .expect(201)
+        ).body,
+      );
+      for (const step of started.steps) {
+        await api()
+          .put(`/api/v1/runs/${started.id}/steps/${step.position}`)
+          .send({ outcome: 'passed', recordedBy: 'QA Tester' })
+          .expect(200);
+      }
+      await api().post(`/api/v1/runs/${started.id}/complete`).expect(200);
+
+      const after = sprintBoardSchema.parse((await api().get(`/api/v1/sprints/${sprint.id}/board`)).body);
+      expect(after.requirements[0]?.status).toBe('verified');
+      expect(after.progress).toMatchObject({ verifiedPercent: 100, health: 'all_verified' });
     });
   });
 
