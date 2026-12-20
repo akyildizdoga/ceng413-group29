@@ -174,8 +174,8 @@ export function ProjectDashboardPage() {
           </Card>
         </div>
 
-        <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          <Card>
+        <div className="mt-5 grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <Card className="h-full">
             <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
               <h2 className="font-semibold text-slate-900 dark:text-slate-100">Traceability</h2>
             </div>
@@ -191,7 +191,7 @@ export function ProjectDashboardPage() {
 
           <TestCaseStatusCard items={testCases} loading={!testCases && !testCasesFailed} error={testCasesFailed} />
 
-          <Card>
+          <Card className="h-full">
             <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
               <h2 className="font-semibold text-slate-900 dark:text-slate-100">Live status</h2>
             </div>
