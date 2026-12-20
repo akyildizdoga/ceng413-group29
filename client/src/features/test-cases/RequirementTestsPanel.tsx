@@ -54,7 +54,6 @@ export function RequirementTestsPanel({ projectId, requirementId }: RequirementT
       {tests.isError && <ErrorMessage error={tests.error} />}
       {link.isError && <ErrorMessage error={link.error} />}
       {unlink.isError && <ErrorMessage error={unlink.error} />}
-      {unlink.isError && <ErrorMessage error={unlink.error} />}
       {tests.data && tests.data.length === 0 && (
         <div className="mt-4">
           <EmptyState title="No linked test cases" description="Link a test case to add traceability." />

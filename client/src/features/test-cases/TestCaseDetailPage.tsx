@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import {
   TEST_STATUS_LABELS,
@@ -18,7 +18,7 @@ import { PriorityBadge } from '../../components/ui/PriorityBadge';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { RunHistoryPanel } from '../runs/RunHistoryPanel';
 import { StartRunButton } from '../runs/StartRunButton';
-import { useRequirements } from '../requirements/queries';
+import { useCriteria, useRequirements } from '../requirements/queries';
 import {
   useCopyTestCase,
   useCreateTestStep,
@@ -38,6 +38,8 @@ export function TestCaseDetailPage() {
   const { projectId, testCaseId } = useParams();
   const project = projectId ?? '';
   const testCaseIdValue = testCaseId ?? '';
+  const draftScope = `${project}:${testCaseIdValue}`;
+  const currentScope = useRef(draftScope);
   const testCase = useTestCase(project, testCaseIdValue);
   const steps = useTestSteps(project, testCaseIdValue);
   const updateTestCase = useUpdateTestCase(project);
@@ -59,19 +61,24 @@ export function TestCaseDetailPage() {
   const [includeLinks, setIncludeLinks] = useState(false);
   const [error, setError] = useState('');
   const [editDirty, setEditDirty] = useState(false);
+  const editRevision = useRef(0);
   const { ask, confirmation } = useConfirmation();
 
   useEffect(() => {
-    if (testCase.data && !editDirty) {
+    if (testCase.data && (currentScope.current !== draftScope || !editDirty)) {
       // Synchronize the editable draft with the server record once it is loaded.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditForm({
         title: testCase.data.title,
         preconditions: testCase.data.preconditions,
         priority: testCase.data.priority,
       });
+      if (currentScope.current !== draftScope) {
+        currentScope.current = draftScope;
+        editRevision.current = 0;
+        setEditDirty(false);
+      }
     }
-  }, [testCase.data, editDirty]);
+  }, [testCase.data, editDirty, draftScope]);
 
   if (testCase.isLoading || steps.isLoading)
     return (
@@ -106,9 +113,17 @@ export function TestCaseDetailPage() {
       return;
     }
     setError('');
+    const submittedRevision = editRevision.current;
+    const submittedScope = draftScope;
     updateTestCase.mutate(
       { testCaseId: testCaseIdValue, input: parsed.data },
-      { onSuccess: () => setEditDirty(false) },
+      {
+        onSuccess: () => {
+          if (currentScope.current === submittedScope && editRevision.current === submittedRevision) {
+            setEditDirty(false);
+          }
+        },
+      },
     );
   };
 
@@ -189,6 +204,7 @@ export function TestCaseDetailPage() {
               <input
                 value={editForm.title}
                 onChange={(event) => {
+                  editRevision.current += 1;
                   setEditDirty(true);
                   setEditForm((current) => ({ ...current, title: event.target.value }));
                 }}
@@ -200,6 +216,7 @@ export function TestCaseDetailPage() {
               <textarea
                 value={editForm.preconditions}
                 onChange={(event) => {
+                  editRevision.current += 1;
                   setEditDirty(true);
                   setEditForm((current) => ({ ...current, preconditions: event.target.value }));
                 }}
@@ -212,6 +229,7 @@ export function TestCaseDetailPage() {
               <select
                 value={editForm.priority}
                 onChange={(event) => {
+                  editRevision.current += 1;
                   setEditDirty(true);
                   setEditForm((current) => ({ ...current, priority: event.target.value as Priority }));
                 }}
@@ -380,13 +398,16 @@ export function TestCaseDetailPage() {
             {linkedRequirements.data.map((requirement) => (
               <div
                 key={requirement.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 p-3 dark:border-slate-700"
+                className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700"
               >
-                <div>
-                  <p className="font-semibold">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
                     {requirement.key} · {requirement.title}
                   </p>
-                  <StatusBadge status={requirement.status} />
+                  <div className="mt-1">
+                    <StatusBadge status={requirement.status} />
+                  </div>
+                  <RequirementAcceptanceCriteria projectId={project} requirementId={requirement.id} />
                 </div>
                 <Button
                   size="sm"
@@ -411,5 +432,34 @@ export function TestCaseDetailPage() {
       </div>
       {confirmation}
     </PageShell>
+  );
+}
+
+function RequirementAcceptanceCriteria({ projectId, requirementId }: { projectId: string; requirementId: string }) {
+  const criteria = useCriteria(projectId, requirementId);
+
+  return (
+    <div className="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-950/60">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+        Acceptance criteria
+      </h3>
+      {criteria.isPending ? (
+        <p role="status" className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          Loading acceptance criteria…
+        </p>
+      ) : criteria.isError ? (
+        <div className="mt-2">
+          <ErrorMessage error={criteria.error} fallback="Acceptance criteria could not be loaded." />
+        </div>
+      ) : criteria.data?.length ? (
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+          {criteria.data.map((criterion) => (
+            <li key={criterion.id}>{criterion.text}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No acceptance criteria.</p>
+      )}
+    </div>
   );
 }

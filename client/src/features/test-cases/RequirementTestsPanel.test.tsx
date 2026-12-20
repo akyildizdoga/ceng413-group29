@@ -70,4 +70,21 @@ describe('RequirementTestsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Link' }));
     expect(await screen.findByText('Could not link test')).toBeInTheDocument();
   });
+
+  it('shows one unlink mutation error', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const path = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+      if (init?.method === 'DELETE')
+        return Response.json({ error: { code: 'CONFLICT', message: 'Could not unlink test' } }, { status: 409 });
+      if (path.includes('/test-cases')) return Response.json([testCase]);
+      if (path.includes(`/requirements/${requirementId}/tests`)) return Response.json([testCase]);
+      return Response.json([]);
+    });
+    renderWithProviders(<RequirementTestsPanel projectId={projectId} requirementId={requirementId} />);
+    await screen.findByRole('button', { name: 'Unlink' });
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlink test case' }));
+    expect(await screen.findByText('Could not unlink test')).toBeInTheDocument();
+    expect(screen.getAllByText('Could not unlink test')).toHaveLength(1);
+  });
 });
