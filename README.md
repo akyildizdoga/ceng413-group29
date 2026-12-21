@@ -21,7 +21,7 @@ within a single platform.
 
 ## Project Status
 
-All 24 functional requirements are implemented on `main`; final integration and release checks (A5) are in progress. FR-08 – FR-13 stay "in progress" until browser validation is complete. Per-feature status: [docs/FEATURES.md](docs/FEATURES.md) · release readiness: [docs/RELEASE.md](docs/RELEASE.md) · demo scenario: [docs/DEMO.md](docs/DEMO.md).
+All 24 functional requirements are implemented and validated (A5: API checks, automated tests, browser rounds 1–4); the release is not deployed yet. Per-feature status: [docs/FEATURES.md](docs/FEATURES.md) · release readiness: [docs/RELEASE.md](docs/RELEASE.md) · demo scenario: [docs/DEMO.md](docs/DEMO.md).
 
 ## Team Contributions
 
