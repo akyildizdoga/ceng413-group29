@@ -12,7 +12,7 @@ import {
   mockApi,
   testQueryClient,
 } from './testApi';
-import { ManageSprintRequirements } from './ManageSprintRequirements';
+import { ManageSprintRequirements, matchesRequirementSearch } from './ManageSprintRequirements';
 import { SprintStatusBoard } from './SprintBoardPage';
 import { sprintRequirementsKey, useSprintBoard } from './queries';
 import type { Epic } from '@ripple/shared';
@@ -39,6 +39,16 @@ function makeEpic(id: string, title: string, projectId = PROJECT_ID): Epic {
     updatedAt: '2026-12-19T10:00:00.000Z',
   };
 }
+
+describe('matchesRequirementSearch', () => {
+  it('matches lowercase and uppercase requirement IDs under Turkish locale and keeps Turkish title search', () => {
+    const key = 'RIP-REQ-001';
+
+    expect(matchesRequirementSearch(key, 'Other title', 'rip-req-001', 'tr-TR')).toBe(true);
+    expect(matchesRequirementSearch(key, 'Other title', 'RIP-REQ-001', 'tr-TR')).toBe(true);
+    expect(matchesRequirementSearch('REQ-002', 'Işık yönetimi', 'ışık', 'tr-TR')).toBe(true);
+  });
+});
 
 function SprintManagementView() {
   const board = useSprintBoard(PROJECT_ID, SPRINT_ID);
