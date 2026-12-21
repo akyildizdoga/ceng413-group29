@@ -40,30 +40,30 @@ Check: `GET /healthz` → `{"status":"ok"}`, `GET /readyz` → `{"status":"ready
 
 ## Scenario
 
-| #   | Action (UI)                                                          | Expected result                                                                     | Rule       |
-| --- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------- |
-| 1   | Projects → create the project                                        | Project appears; opening it shows the project dashboard                             | FR-01      |
-| 2   | Epics → create the epic                                              | Epic listed with priority High                                                      | FR-03, 04  |
-| 3   | Requirements → create the requirement under "Checkout"               | Requirement listed with its key and status **No Tests**                             | FR-05      |
-| 4   | Requirement detail → add the two acceptance criteria                 | Criteria numbered 1, 2                                                              | FR-06      |
-| 5   | Test cases → create the test case; on its page add steps 1 and 2     | Steps in order 1, 2; Start run is disabled until the first step exists              | FR-09, 11  |
-| 6   | Test case page → link the requirement                                | Link shown on both pages; requirement **Waiting for Tests**                         | FR-08, 09  |
-| 7   | Sprints → create "Sprint 1"                                          | Sprint listed as Planned                                                            | FR-14      |
-| 8   | Sprint → add the requirement                                         | Requirement in the sprint; adding it to a second open sprint is refused             | FR-15, E12 |
-| 9   | Start the sprint                                                     | Sprint Active; starting another sprint of the project is refused                    | FR-17, E13 |
-| 10  | Test case → Start run (tester "QA Demo", field Sprint = "Sprint 1")  | Run page opens with copies of both steps                                            | FR-18      |
-| 11  | Step 2 → Fail without an actual result, then with "Error 500 on pay" | First refused (actual result required); then accepted                               | FR-19, E16 |
-| 12  | Step 1 → Pass                                                        | Complete is possible only once every step is recorded                               | Q19        |
-| 13  | Complete the run                                                     | Run outcome **Failed**; the run is read-only                                        | FR-19      |
-| 14  | Test case page                                                       | Test status **Failed**                                                              | FR-20      |
-| 15  | Requirement page                                                     | Requirement status **Failed**                                                       | FR-21      |
-| 16  | Sprint board                                                         | Requirement in the Failed column                                                    | FR-23      |
-| 17  | Sprint progress / health and project dashboard                       | 0 % verified, health At risk                                                        | FR-22      |
-| 18  | Run history on the test case, requirement and sprint pages           | The failed run with tester, time and sprint; its link opens the step snapshot       | FR-24      |
-| 19  | Start a new run, pass both steps, complete                           | Run outcome **Passed**                                                              | FR-18, 19  |
-| 20  | Requirement page                                                     | Requirement **Verified** (all linked tests passed)                                  | FR-21      |
-| 21  | Sprint board, dashboard, Traceability Matrix                         | Verified column; 100 %, health All verified; matrix shows Passed and the latest run | FR-22, 23  |
-| 22  | "Complete sprint", then confirm in "Complete this sprint?"           | Sprint Completed; editing, adding and removing requirements are refused (read-only) | FR-17      |
+| #   | Action (UI)                                                            | Expected result                                                                     | Rule       |
+| --- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------- |
+| 1   | Projects → create the project                                          | Project appears; opening it shows the project dashboard                             | FR-01      |
+| 2   | Epics → create the epic                                                | Epic listed with priority High                                                      | FR-03, 04  |
+| 3   | Requirements → create the requirement under "Checkout"                 | Requirement listed with its key and status **No Tests**                             | FR-05      |
+| 4   | Requirement detail → add the two acceptance criteria                   | Criteria numbered 1, 2                                                              | FR-06      |
+| 5   | Test cases → create the test case; on its page add steps 1 and 2       | Steps in order 1, 2; Start run is disabled until the first step exists              | FR-09, 11  |
+| 6   | Test case page → link the requirement                                  | Link shown on both pages; requirement **Waiting for Tests**                         | FR-08, 09  |
+| 7   | Sprints → create "Sprint 1"                                            | Sprint listed as Planned                                                            | FR-14      |
+| 8   | Sprint → "Manage Requirements" → tick the requirement → "Save Changes" | Requirement in the sprint; adding it to a second open sprint is refused             | FR-15, E12 |
+| 9   | Start the sprint                                                       | Sprint Active; starting another sprint of the project is refused                    | FR-17, E13 |
+| 10  | Test case → Start run (tester "QA Demo", field Sprint = "Sprint 1")    | Run page opens with copies of both steps                                            | FR-18      |
+| 11  | Step 2 → Fail without an actual result, then with "Error 500 on pay"   | First refused (actual result required); then accepted                               | FR-19, E16 |
+| 12  | Step 1 → Pass                                                          | Complete is possible only once every step is recorded                               | Q19        |
+| 13  | Complete the run                                                       | Run outcome **Failed**; the run is read-only                                        | FR-19      |
+| 14  | Test case page                                                         | Test status **Failed**                                                              | FR-20      |
+| 15  | Requirement page                                                       | Requirement status **Failed**                                                       | FR-21      |
+| 16  | Sprint board                                                           | Requirement in the Failed column                                                    | FR-23      |
+| 17  | Sprint progress / health and project dashboard                         | 0 % verified, health At risk                                                        | FR-22      |
+| 18  | Run history on the test case, requirement and sprint pages             | The failed run with tester, time and sprint; its link opens the step snapshot       | FR-24      |
+| 19  | Start a new run, pass both steps, complete                             | Run outcome **Passed**                                                              | FR-18, 19  |
+| 20  | Requirement page                                                       | Requirement **Verified** (all linked tests passed)                                  | FR-21      |
+| 21  | Sprint board, dashboard, Traceability Matrix                           | Verified column; 100 %, health All verified; matrix shows Passed and the latest run | FR-22, 23  |
+| 22  | "Complete sprint", then confirm in "Complete this sprint?"             | Sprint Completed; editing, adding and removing requirements are refused (read-only) | FR-17      |
 
 Traceability to show: Epic → Requirement (detail page) → linked Test Case → its ordered Steps → Run page with each step's result and actual result; the same chain in one view in the Traceability Matrix.
 
@@ -99,4 +99,6 @@ Traceability to show: Epic → Requirement (detail page) → linked Test Case �
   - ⚠️ D-4 again; epic reorder is drag-only (handle "⠿" on the project Epics page); 5 informational form-field issues and 1 intermittent red issue in DevTools.
 - 2026-12-21, round 3 (same session): ✅ step 8, requirement added with "Add to sprint" (panel below "Requirements" on the sprint page); ✅ step 10, run started with Sprint = "sprint 1 (Active)" is tagged with the sprint (a run left at "No sprint" is not — expected, Q7); ✅ step 22, sprint completed after confirming "Complete this sprint?": Completed, 100 % verified, read-only.
 - 2026-12-21, round 3: ✅ epic drag-and-drop reorder kept after reload; ✅ project rename, archive and restore.
-- **Open:** one intermittent red DevTools issue (noted, not investigated); Stream C error and edit-while-polling cases (D-1 – D-3) are not browser-tested.
+- **Open:** one intermittent red DevTools issue (noted, not investigated).
+- 2026-12-21, `fix/integration` with `main` `6514d43` merged (PR #33 – #36), production image (amd64) on a throw-away database: the 149 API checks passed again; server and schema are unchanged by these PRs. These are API checks, not a browser run.
+- **Pending (browser round 4, `docs/RELEASE.md` § 1):** step 8 with the new "Manage Requirements" dialog; test case confirmations, status label and acceptance criteria; D-1 – D-3 with request blocking; dark mode of the new dialogs.

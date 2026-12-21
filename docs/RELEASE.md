@@ -1,26 +1,26 @@
 # Release readiness
 
-A5 final integration report. Tested commit: `main` `16397c0` (PR #31 merged), with `fix/integration` on top. Nothing here means the release is deployed; the release owner builds and deploys on VibeHub.
+A5 final integration report. Tested state: `fix/integration` with `main` `6514d43` merged in (PR #33 – #36), 2026-12-21; earlier rounds on `main` `16397c0`. Nothing here means the release is deployed; the release owner builds and deploys on VibeHub.
 
-**Recommendation: NO-GO until the conditions in § 10 are met.** Server, database, image and security checks pass, and three manual browser rounds passed the checklist (§ 1; one intermittent console error noted, not investigated), and Stream C has three open UI defects.
+**Recommendation: NO-GO until the conditions in § 10 are met.** On the merged state, tests, image, security and API checks pass and D-1 – D-5 are fixed in code; what remains is a short browser round for the PR #34 – #36 changes, a locale-dependent test (D-6) and the release owner's esbuild re-confirmation.
 
 ## 1. Functional requirements
 
-Allocation per `docs/FEATURES.md` ([P] interpretation of the instructor's FR groups). "API" = verified on the production image (§ 4); "UI" = code reviewed; "Browser" = manual rounds 1–3 below (Chrome).
+Allocation per `docs/FEATURES.md` ([P] interpretation of the instructor's FR groups). "API" = verified on the production image (§ 4); "UI" = code reviewed; "Browser" = manual rounds 1–3 below (Chrome), before PR #33 – #36; round 4 covers their changes.
 
-| FR    | Capability                        | Stream | API | UI (code)            | Browser (Chrome, rounds 1–3)                                                           |
-| ----- | --------------------------------- | ------ | --- | -------------------- | -------------------------------------------------------------------------------------- |
-| 01–02 | Projects: create, edit, archive   | B      | ✅  | ✅                   | ✅ create, rename, archive / restore                                                   |
-| 03–04 | Epics, priorities, ordering       | B      | ✅  | ✅                   | ✅ create, edit, archive / restore, drag reorder kept after reload                     |
-| 05–07 | Requirements, criteria, filtering | B      | ✅  | ✅                   | ✅ (criteria reorder kept after reload; search, priority filter, workspace search)     |
-| 08–13 | Test cases, steps, links, copy    | C      | ✅  | ⚠️ D-1 – D-4 (§ 5)   | ✅ create, edit, steps add / edit / reorder / delete, copy, archive / restore, link    |
-| 14–17 | Sprints, membership, states       | A      | ✅  | ✅                   | ✅ create, start, edit, add requirement, complete (read-only)                          |
-| 18–19 | Test runs and step results        | D      | ✅  | ✅ (real step count) | ✅ (0 steps and empty "Executed by" block Start; actual result required on Fail)       |
-| 20–21 | Derived test / requirement status | D      | ✅  | ✅                   | ✅ No Tests → Waiting → Failed → Verified; E6 (step edit → Waiting, history unchanged) |
-| 22–23 | Sprint progress, health, board    | A (A4) | ✅  | ✅                   | ✅ At risk → 100 % verified, All verified                                              |
-| 24    | Execution history                 | D      | ✅  | ✅                   | ✅ run list, step snapshot after edit, run tagged with the sprint                      |
+| FR    | Capability                        | Stream | API | UI (code)                | Browser (Chrome, rounds 1–3)                                                           |
+| ----- | --------------------------------- | ------ | --- | ------------------------ | -------------------------------------------------------------------------------------- |
+| 01–02 | Projects: create, edit, archive   | B      | ✅  | ✅                       | ✅ create, rename, archive / restore                                                   |
+| 03–04 | Epics, priorities, ordering       | B      | ✅  | ✅                       | ✅ create, edit, archive / restore, drag reorder kept after reload                     |
+| 05–07 | Requirements, criteria, filtering | B      | ✅  | ✅                       | ✅ (criteria reorder kept after reload; search, priority filter, workspace search)     |
+| 08–13 | Test cases, steps, links, copy    | C      | ✅  | ✅ D-1 – D-4 fixed (§ 5) | ✅ create, edit, steps add / edit / reorder / delete, copy, archive / restore, link    |
+| 14–17 | Sprints, membership, states       | A      | ✅  | ✅                       | ✅ create, start, edit, add requirement, complete (read-only)                          |
+| 18–19 | Test runs and step results        | D      | ✅  | ✅ (real step count)     | ✅ (0 steps and empty "Executed by" block Start; actual result required on Fail)       |
+| 20–21 | Derived test / requirement status | D      | ✅  | ✅                       | ✅ No Tests → Waiting → Failed → Verified; E6 (step edit → Waiting, history unchanged) |
+| 22–23 | Sprint progress, health, board    | A (A4) | ✅  | ✅                       | ✅ At risk → 100 % verified, All verified                                              |
+| 24    | Execution history                 | D      | ✅  | ✅                       | ✅ run list, step snapshot after edit, run tagged with the sprint                      |
 
-FR-08 – FR-13 stay "in progress" in `docs/FEATURES.md` until Stream C answers on D-1 – D-3.
+FR-08 – FR-13 stay "in progress" in `docs/FEATURES.md` until browser round 4 confirms the PR #35 fixes.
 
 ### Manual browser test round 1 — 2026-12-20, Chrome (desktop), by a team member
 
@@ -69,41 +69,55 @@ Sprint steps repeated; checked against the server log and the database (times UT
 - ✅ Epic drag-and-drop reorder (21:24:57), order kept after reload; project rename, archive and restore (logged earlier in the session, now reported).
 - Server log of the whole session: 0 requests with 4xx / 5xx.
 - **Noted, not investigated:** one intermittent red DevTools issue on some pages, no functional impact seen.
-- **Not browser-tested:** D-1 – D-3 (need request blocking; Stream C fixes them).
+- **Not browser-tested:** D-1 – D-3 (need request blocking); fixed afterwards in PR #35.
+
+### Manual browser test round 4 — pending
+
+On the merged state (production image, throw-away database, Chrome):
+
+- Test case page: confirmations for step delete, unlink and archive / restore; status label instead of `not_run` (D-4); linked requirements' acceptance criteria shown read-only (PR #34).
+- D-1 / D-2 with request blocking in DevTools: blocked steps request → error instead of "No steps"; blocked save / archive / unlink → error message.
+- D-3: unsaved title edit kept for more than 10 s (two polling cycles), then saved.
+- Sprint page "Manage Requirements" dialog (PR #36): search, epic filter, add and remove in one save; Completed sprint hides the button; search by key in Turkish browser locale (D-6).
+- Dark mode of the new dialogs; browser console.
 
 ## 2. Automated tests and CI
 
-- `npm run check` with `TEST_DATABASE_URL` → local `ripple_test`, 2026-12-20: lint, Prettier, TypeScript and build pass; **611 tests: shared 86, server 352, client 173; 0 failed, 0 skipped** (database integration tests ran: they are skipped only without `TEST_DATABASE_URL`).
-- One earlier full run had 610 / 611: `TraceabilityPage` "shows membership and run-history errors…" is **timing-dependent** (3 of 6 runs failed). Cause: the test uses the app's query client (`retry: 1`), so the error state appears only after the 1 s retry delay, the same as the default `findAllByText` timeout. Test-only defect (D-5).
+- **Merged state, 2026-12-21:** `npm run check` with `TEST_DATABASE_URL` → local `ripple_test` and `LANG=en_US.UTF-8` (as on CI): lint, Prettier, TypeScript and build pass; **624 tests: shared 86, server 352, client 186; 0 failed, 0 skipped** (database integration tests ran: they are skipped only without `TEST_DATABASE_URL`).
+- Same run with the machine's `LANG=tr_TR.UTF-8`: 623 / 624. `ManageSprintRequirements` "filters project requirements, saves additions and removals…" fails 6 of 6 times (search by key returns "No requirements found") and passes 3 of 3 under `en_US`. Root cause not found yet (D-6, owner B, PR #36). GitHub checks on `main` `6514d43`: all green.
+- Earlier baseline, 2026-12-20 on `16397c0`: 611 tests (shared 86, server 352, client 173), 0 failed, 0 skipped.
+- One earlier full run had 610 / 611: `TraceabilityPage` "shows membership and run-history errors…" is **timing-dependent** (3 of 6 runs failed). Cause: the test uses the app's query client (`retry: 1`), so the error state appears only after the 1 s retry delay, the same as the default `findAllByText` timeout. Test-only defect (D-5); fixed in PR #33 (the test uses its own query client without retries), no failure since.
 - Warnings: jsdom "HTMLCanvasElement getContext not implemented" from `ParticleBackground` (the component handles a missing context; noise only); client bundle 524 kB > 500 kB (Vite advisory).
 - GitHub checks on `16397c0` (push): Lint, typecheck, test, build ✅ · Docker image build and scan ✅ · Secret scan (gitleaks) ✅ · Dependency audit (npm) ✅ · Static analysis (CodeQL) ✅ · Dependency review skipped (runs on pull requests; ✅ on PR #31).
 
 ## 3. Docker and security
 
-- No-cache builds, 2026-12-20: **linux/amd64 ✅ and linux/arm64 ✅**; `busybox`, `busybox-binsh` and `ssl_client` upgraded 1.38.0-r9 → r13 on both.
-- Trivy 0.77.0 (HIGH/CRITICAL, ignore-unfixed, vulnerabilities and secrets): **0 findings on both images**.
+- No-cache builds of the merged state, 2026-12-21 (also 2026-12-20): **linux/amd64 ✅ and linux/arm64 ✅**; `busybox`, `busybox-binsh` and `ssl_client` upgraded 1.38.0-r9 → r13 on both; no `esbuild`, `drizzle-kit`, `tsx` or `vite` in the image.
+- Trivy 0.77.0 (HIGH/CRITICAL, ignore-unfixed, vulnerabilities and secrets): **0 findings on both images** (2026-12-21, merged state).
 - BusyBox guard (PR #28): the same check run on the pinned base without the upgrade stops with exit 1 — a vulnerable build fails instead of shipping (`docs/DECISIONS.md`, 2026-12-18 and updates).
 - Runs as uid 1000 (`node`); configuration only from environment variables.
-- **Known moderate alert (Dependabot, GHSA-67mh-4wv8-2f99, esbuild ≤ 0.24.2):** `esbuild@0.18.20` via `drizzle-kit@0.31.11` → `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` (deprecated). Development dependency only; **not in the production image** (`npm ci --omit=dev`; `npm audit --omit=dev` = 0). The advisory concerns esbuild's own development server: no `serve` / `context` call exists in the repository, npm scripts, CI or `drizzle-kit`, and `drizzle-kit` itself loads only its patched `esbuild@0.25.12`. No newer stable `drizzle-kit` drops the dependency; an npm `overrides` entry (esbuild ^0.25) did not take effect in a lock-only trial and reshuffled 81 lock entries, so it was not applied before the freeze. **Existing decision:** `docs/DECISIONS.md` "Accepted dev-only findings" (Phase 0, 2026-12-12) covers these findings; **re-confirmation for this release by the release owner is pending.** The alert is not dismissed.
+- **Known moderate alert (Dependabot, GHSA-67mh-4wv8-2f99, esbuild ≤ 0.24.2):** `esbuild@0.18.20` via `drizzle-kit@0.31.11` → `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` (deprecated). Development dependency only; **not in the production image** (`npm ci --omit=dev`; `npm audit --omit=dev` = 0). The advisory concerns esbuild's own development server: no `serve` / `context` call exists in the repository, npm scripts, CI or `drizzle-kit`, and `drizzle-kit` itself loads only its patched `esbuild@0.25.12`. No newer stable `drizzle-kit` drops the dependency; an npm `overrides` entry (esbuild ^0.25) did not take effect in a lock-only trial and reshuffled 81 lock entries, so it was not applied before the freeze. **Existing decision:** `docs/DECISIONS.md` "Accepted dev-only findings" (Phase 0, 2026-12-12) covers these findings; **re-confirmation for this release by the release owner is pending.** The alert is not dismissed. Rechecked 2026-12-21: dependencies unchanged by PR #33 – #36, `npm audit` 4 moderate (all this chain), `npm audit --omit=dev` 0, latest stable `drizzle-kit` still 0.31.11 (1.0 only as release candidate). **Recommendation:** re-confirm the existing decision for this release; after the release, try `drizzle-kit` 1.0 stable or the override in a separate PR with the full check.
 - VibeHub build architecture: **to be confirmed by the release owner** (both architectures pass today).
 
 ## 4. Production image smoke test and database
 
-Production image (amd64) on a throw-away database:
+Production image (amd64) on a throw-away database; repeated on the merged state 2026-12-21 with the same results (PR #33 – #36 change only the client and docs; server, contracts and schema unchanged):
 
 - `/healthz` 200, `/readyz` 200, `/api/v1/meta` `database: up`, unknown `/api` path → JSON 404, frontend served.
 - SIGTERM: "draining in-flight requests" → "shutdown complete", exit 0; no error or warning log lines.
 - **API checks: 149 / 149 passed** — the `docs/DEMO.md` flow (No Tests → Waiting → Failed → Verified), E2, E5, E6, E10, E12, E13, E16, E17, Q17, Q19, copy with and without links, step delete and reorder, criteria reorder, link / unlink, archive / restore, filters and search, board progress and health, sprint edit and removal, project isolation.
 - **Upgrade path from release 20261219.1** (`72d70ca`): its image created the schema; rows added there were read by the new image, which reported migrations up to date and continued the key sequence. Migrations and schema are unchanged since that release (only `0000_data_model.sql`), so this deploy changes no database structure. Backups and rollback of the platform database: release owner.
 
-## 5. Stream C (PR #30) review — code review; D-4 confirmed in the browser, D-1 – D-3 pending
+## 5. Stream C (PR #30) review — D-1 – D-4 fixed in PR #35 (code review and tests); browser round 4 pending
 
-| ID  | Severity  | Finding                                                                                                                                                                                                                        | Owner |
-| --- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
-| D-1 | Important | `TestCaseDetailPage` ignores a failed steps request: it shows "No steps" (and Start run stays disabled) instead of an error                                                                                                    | C     |
-| D-2 | Important | Failed writes are silent: the shared notifications show successes only; save, archive, copy, step and link / unlink errors on the test case page, copy / archive on the list and unlink on the requirement panel are not shown | C     |
-| D-3 | Important | The edit form is reset from every new `testCase` payload (5 s polling): a status or `updatedAt` change discards unsaved edits                                                                                                  | C     |
-| D-4 | Minor     | No confirmation before deleting a step, unlinking or archiving; the page subtitle shows the raw status value (`not_run`, confirmed in the browser)                                                                             | C     |
+| ID  | Severity  | Finding                                                                                                                                                                                                                        | Owner | Status                                                                                           |
+| --- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------ |
+| D-1 | Important | `TestCaseDetailPage` ignores a failed steps request: it shows "No steps" (and Start run stays disabled) instead of an error                                                                                                    | C     | Fixed (PR #35): steps error shown instead of the page                                            |
+| D-2 | Important | Failed writes are silent: the shared notifications show successes only; save, archive, copy, step and link / unlink errors on the test case page, copy / archive on the list and unlink on the requirement panel are not shown | C     | Fixed (PR #35): every write error shown on the test case page, list and requirement panel        |
+| D-3 | Important | The edit form is reset from every new `testCase` payload (5 s polling): a status or `updatedAt` change discards unsaved edits                                                                                                  | C     | Fixed (PR #35): draft kept while edited (`editDirty`), synced after save or on another test case |
+| D-4 | Minor     | No confirmation before deleting a step, unlinking or archiving; the page subtitle shows the raw status value (`not_run`, confirmed in the browser)                                                                             | C     | Fixed (PR #35): confirmations for step delete, unlink, archive / restore; status label           |
+
+PR #35 adds 255 lines of tests for these cases. D-3 is safe after a save: the update hook awaits the project refresh before the form syncs. PR #34 shows the linked requirements' acceptance criteria read-only on the test case page.
 
 Verified: Start run receives the real step count; every write refreshes the project (`invalidateProject`); responses are parsed with the shared Zod schemas; copy, reorder, archive / restore and link / unlink persist (API).
 
@@ -112,8 +126,16 @@ Verified: Start run receives the real step count; every write refreshes the proj
 - ✅ Shows the server-derived test status and the latest run outcome in separate columns; no status is computed in the client.
 - ✅ Latest run skips aborted runs; archived tests are filtered out of links; requirements without tests stay visible.
 - ✅ An expanded in-progress run refreshes every 5 s until it finishes; failed sprint-membership and run-history requests show "unavailable".
-- ⚠️ D-5 (Important, test only): timing-dependent test (§ 2). Owner: B (A4).
+- ✅ D-5 fixed in PR #33 (§ 2).
 - ⚠️ Limitation: one request per requirement (links) and per test (runs), repeated every 5 s; grows with the number of projects in the workspace view. Fine for course-sized data.
+
+## 6a. Sprint membership dialog (PR #36) — code review and tests; browser round 4 pending
+
+- ✅ "Manage Requirements" (sprint page and workspace sprint board, hidden for Completed sprints) replaces the single "Add to sprint" panel: search, epic filter, multi-select, one "Save Changes".
+- ✅ Uses the existing membership endpoints; additions run before removals, and a failed addition (for example E12) stops the save, reloads the membership and shows the error.
+- ⚠️ Not atomic: a save with several changes is several requests, so a failure part-way leaves the earlier changes saved (shown after the reload).
+- ⚠️ D-6 (Minor, test / locale): see § 2. Owner: B.
+- Minor: `client/src/features/sprints/AddRequirementPanel.tsx` is no longer used (owner B, cleanup after the release).
 
 ## 7. Known limitations
 
@@ -126,20 +148,20 @@ Verified: Start run receives the real step count; every write refreshes the proj
 
 ## 8. Documentation status
 
-| Item                   | Status                                                                                                                                                                                                                                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/FEATURES.md`     | FR-08 – FR-13 deliberately kept "in progress" until browser validation                                                                                                                                                                                                                              |
-| `README.md`            | Project status, BusyBox note and Team Contributions updated (A5)                                                                                                                                                                                                                                    |
-| `docs/API.md`          | Stale "planned" table removed; `GET /requirements/:id/trace` documented as not implemented                                                                                                                                                                                                          |
-| Names in the repo      | `docs/MODULES.md` says people's names stay out of the repository, while `README.md` (Team, Team Contributions, requested for A5) and `docs/AI_USAGE_LOG.md` name members — team decision needed                                                                                                     |
-| `docs/AI_USAGE_LOG.md` | No duplicate rows (13 removed in PR #27, no unique row lost). Open, owners to fix: 5 "Stream B" rows have 5 of 7 cells; 8 entries are free-text sections below the table without a member; rows not strictly newest first; no entry for PR #25 (dark mode surfaces) — to be confirmed by its author |
+| Item                   | Status                                                                                                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/FEATURES.md`     | FR-08 – FR-13 kept "in progress" until browser round 4; PR #34 – #36 updated their rows                                                                                                                  |
+| `README.md`            | Project status, BusyBox note and Team Contributions updated (A5)                                                                                                                                         |
+| `docs/API.md`          | Stale "planned" table removed; `GET /requirements/:id/trace` documented as not implemented                                                                                                               |
+| Names in the repo      | `docs/MODULES.md` says people's names stay out of the repository, while `README.md` (Team, Team Contributions, requested for A5) and `docs/AI_USAGE_LOG.md` name members — team decision needed          |
+| `docs/AI_USAGE_LOG.md` | After PR #33 – #36: one table, 58 rows, all with 7 cells, newest first, no exact duplicates, PR #25 recorded. 17 rows name "Team member" and 20 "Stream B" instead of a person (see the names row above) |
 
 ## 9. Release notes (draft)
 
 - Projects and epics: create, edit, archive / restore, epic priorities and ordering; workspace-wide and project views.
 - Functional requirements with ordered acceptance criteria, combined filters and search.
-- Test cases with ordered steps, requirement links, copying (with or without links), archive / restore.
-- Sprints: create, edit, add / remove requirements, Planned → Active → Completed, one Active sprint per project, Completed sprints read-only.
+- Test cases with ordered steps, requirement links, copying (with or without links), archive / restore; confirmations for destructive actions; linked acceptance criteria shown on the test case.
+- Sprints: create, edit, add / remove requirements in one dialog with search and epic filter, Planned → Active → Completed, one Active sprint per project, Completed sprints read-only.
 - Test execution: start a run, record pass / fail per step (actual result required on fail), complete or abort.
 - Derived statuses: test Passed / Failed / Not Run; requirement Verified / Failed / Waiting for Tests / No Tests.
 - Live sprint board with progress and health; project dashboard; Traceability Matrix from epic to latest run.
@@ -148,11 +170,12 @@ Verified: Start run receives the real step count; every write refreshes the proj
 
 ## 10. Conditions for GO
 
-1. Browser checklist passed (§ 1, rounds 1–3); the intermittent console error stays noted, not investigated.
-2. D-1, D-2 and D-3 fixed by Stream C, or accepted in writing by the team as known limitations.
-3. D-5 fixed (test only).
-4. Release owner re-confirms the existing dev-only decision (§ 3).
-5. FR-08 – FR-13 set to done in `docs/FEATURES.md` after 1–2.
+1. Browser round 4 (§ 1) passed by a team member; rounds 1–3 passed, the intermittent console error stays noted.
+2. D-6 understood: fixed, or shown to be test-only (search works in a Turkish-locale browser) and accepted by the team.
+3. Release owner re-confirms the existing dev-only decision (§ 3).
+4. FR-08 – FR-13 set to done in `docs/FEATURES.md` after 1.
+
+Done since 2026-12-20: D-1 – D-4 fixed (PR #35), D-5 fixed (PR #33).
 
 ## 11. Market listing (proposal — not published)
 
