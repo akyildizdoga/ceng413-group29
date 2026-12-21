@@ -13,6 +13,15 @@ import { useAddSprintRequirement, useRemoveSprintRequirement, useSprintRequireme
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
 
+export function matchesRequirementSearch(key: string, title: string, search: string, locale?: string): boolean {
+  const query = search.trim();
+  if (!query) return true;
+  return (
+    key.toLowerCase().includes(query.toLowerCase()) ||
+    title.toLocaleLowerCase(locale).includes(query.toLocaleLowerCase(locale))
+  );
+}
+
 /** Assigns and removes project requirements through the existing membership endpoints. */
 export function ManageSprintRequirements({ projectId, sprintId }: { projectId: string; sprintId: string }) {
   const [open, setOpen] = useState(false);
@@ -75,21 +84,21 @@ function ManageSprintRequirementsDialog({
     () => new Set((members.data ?? []).filter((r) => r.projectId === projectId).map((r) => r.id)),
     [members.data, projectId],
   );
+  const searchLocale = typeof navigator === 'undefined' ? undefined : navigator.language;
   const rows = useMemo(() => {
     const byId = new Map((requirements.data ?? []).map((requirement) => [requirement.id, requirement]));
     for (const requirement of members.data ?? []) {
       if (!byId.has(requirement.id)) byId.set(requirement.id, requirement);
     }
-    const query = search.trim().toLocaleLowerCase();
     return [...byId.values()]
       .filter((requirement) => requirement.projectId === projectId)
       .filter((requirement) => requirement.archivedAt === null || currentIds.has(requirement.id))
-      .filter((requirement) => !query || `${requirement.key} ${requirement.title}`.toLocaleLowerCase().includes(query))
+      .filter((requirement) => matchesRequirementSearch(requirement.key, requirement.title, search, searchLocale))
       .filter(
         (requirement) =>
           !epicFilter || (epicFilter === '__none__' ? !requirement.epicId : requirement.epicId === epicFilter),
       );
-  }, [currentIds, epicFilter, members.data, projectId, requirements.data, search]);
+  }, [currentIds, epicFilter, members.data, projectId, requirements.data, search, searchLocale]);
 
   const selectableIds = new Set(
     (requirements.data ?? []).filter((r) => r.projectId === projectId && r.archivedAt === null).map((r) => r.id),
