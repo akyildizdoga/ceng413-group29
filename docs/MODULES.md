@@ -1,6 +1,6 @@
 # Modules and work streams
 
-Four streams work in parallel. Each owns its server module, client feature folder and tests end to end. Names of people are kept out of the repository; the team keeps the stream ↔ member mapping.
+Four streams work in parallel. Each owns its server module, client feature folder and tests end to end. This document and the code use stream IDs; member names appear only in `README.md` and `docs/AI_USAGE_LOG.md` (`docs/DECISIONS.md`).
 
 | Stream | Scope                                                            | FRs                | Server modules / shared files                                                                                                                                                                                                          |
 | ------ | ---------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

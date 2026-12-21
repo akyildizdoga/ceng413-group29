@@ -1,14 +1,14 @@
 # Release readiness
 
-A5 final integration report. Tested state: `fix/integration` with `main` `6514d43` merged in (PR #33 – #36), 2026-12-21; earlier rounds on `main` `16397c0`. Nothing here means the release is deployed; the release owner builds and deploys on VibeHub.
+A5 final integration report. **Tested commit: `fix/integration` `34a7a1c`** (2026-12-22) = `main` `94ab08a` (PR #33 – #37 merged) plus Stream D's shared sprint query (`23fc660`), a Dockerfile comment and documentation. Earlier rounds ran on `16397c0` and `8eeea79`. Nothing here means the release is deployed; the release owner builds and deploys on VibeHub.
 
-**Recommendation: conditional GO — release once the conditions in § 10 are met.** On the merged state, all 24 FRs work in the API and in the browser, tests, image, security and API checks pass, and D-1 – D-5 are fixed. The release owner approved FR-08 – FR-13 as done and re-confirmed the esbuild decision (2026-12-21). Open: D-6 (B's fix PR), a final check round after it, and the VibeHub build architecture before deployment.
+**Recommendation: GO for deployment once the final browser round (§ 1, round 5) passes and the release owner confirms the VibeHub build architecture.** All 24 FRs are implemented and done; on the tested commit 625 tests pass in English and Turkish locales, both image architectures build with 0 HIGH / CRITICAL findings, the production smoke test passes 149 / 149 API checks on amd64 and arm64, and D-1 – D-6 are resolved. No release-blocking issue is open.
 
 ## 1. Functional requirements
 
-Allocation per `docs/FEATURES.md` ([P] interpretation of the instructor's FR groups). "API" = verified on the production image (§ 4); "UI" = code reviewed; "Browser" = manual rounds 1–3 below (Chrome), before PR #33 – #36; round 4 covers their changes.
+Allocation per `docs/FEATURES.md` ([P] interpretation of the instructor's FR groups). "API" = verified on the production image (§ 4); "UI" = code reviewed; "Browser" = manual rounds below (Chrome): rounds 1–3 before PR #33 – #36, round 4 on their changes, round 5 on the tested commit.
 
-| FR    | Capability                        | Stream | API | UI (code)                | Browser (Chrome, rounds 1–3)                                                           |
+| FR    | Capability                        | Stream | API | UI (code)                | Browser (Chrome, rounds 1–4)                                                           |
 | ----- | --------------------------------- | ------ | --- | ------------------------ | -------------------------------------------------------------------------------------- |
 | 01–02 | Projects: create, edit, archive   | B      | ✅  | ✅                       | ✅ create, rename, archive / restore                                                   |
 | 03–04 | Epics, priorities, ordering       | B      | ✅  | ✅                       | ✅ create, edit, archive / restore, drag reorder kept after reload                     |
@@ -20,7 +20,7 @@ Allocation per `docs/FEATURES.md` ([P] interpretation of the instructor's FR gro
 | 22–23 | Sprint progress, health, board    | A (A4) | ✅  | ✅                       | ✅ At risk → 100 % verified, All verified                                              |
 | 24    | Execution history                 | D      | ✅  | ✅                       | ✅ run list, step snapshot after edit, run tagged with the sprint                      |
 
-FR-08 – FR-13 are marked done in `docs/FEATURES.md` (release owner approval, 2026-12-21, after round 4).
+FR-08 – FR-13 are marked done in `docs/FEATURES.md` (release owner approval, 2026-12-21, after round 4); all 24 FR rows are done.
 
 ### Manual browser test round 1 — 2026-12-20, Chrome (desktop), by a team member
 
@@ -78,36 +78,42 @@ Merged state (code as in `fix/integration` `8eeea79`, production image arm64) on
 - ✅ D-4: header shows "RIP-TC-001 · Not Run"; step Delete asks "Delete step …?", Cancel keeps the step.
 - ✅ D-3: title edited, 15 s (three polling cycles) without saving, text kept; Save works.
 - ✅ PR #36: "Manage Requirements" opens, a ticked requirement is added with "Save Changes"; Save is disabled without changes.
-- ⚠️ **D-6 confirmed in the browser:** searching "login" or "RIP-REQ" finds RIP-REQ-001, but lowercase "rip-req" shows "No requirements found". Likely cause: the dialog compares with `toLocaleLowerCase()`, which under a Turkish locale turns "I" into dotless "ı", so "rip" does not match "RIP". Minor, user-facing on Turkish-locale browsers. Owner: B. Not fixed in A5.
+- ⚠️ **D-6 confirmed in the browser:** searching "login" or "RIP-REQ" finds RIP-REQ-001, but lowercase "rip-req" shows "No requirements found". Likely cause: the dialog compares with `toLocaleLowerCase()`, which under a Turkish locale turns "I" into dotless "ı", so "rip" does not match "RIP". Minor, user-facing on Turkish-locale browsers. Owner: B. **Fixed in PR #37** (§ 6a).
 - Server log: two 404s from a tab still open on the previous throw-away database's project (expected); no other 4xx / 5xx.
 - **Not browser-tested:** D-1 and D-2 (request blocking) and the archive / restore and unlink confirmations; covered by the automated tests of PR #35.
 
+### Manual browser test round 5 — pending (tested commit `34a7a1c`)
+
+To run by a team member in Chrome with a Turkish locale on the production image: the `docs/DEMO.md` scenario with two windows (failed step → board update in the second window within about 5 s), and the D-6 checks in "Manage Requirements" (ID typed in lowercase and uppercase, a Turkish title such as "Işık").
+
 ## 2. Automated tests and CI
 
-- **Merged state, 2026-12-21:** `npm run check` with `TEST_DATABASE_URL` → local `ripple_test` and `LANG=en_US.UTF-8` (as on CI): lint, Prettier, TypeScript and build pass; **624 tests: shared 86, server 352, client 186; 0 failed, 0 skipped** (database integration tests ran: they are skipped only without `TEST_DATABASE_URL`).
-- Same run with the machine's `LANG=tr_TR.UTF-8`: 623 / 624. `ManageSprintRequirements` "filters project requirements, saves additions and removals…" fails 6 of 6 times (search by key returns "No requirements found") and passes 3 of 3 under `en_US`. Confirmed in the browser in round 4 (D-6, owner B, PR #36). GitHub checks on `main` `6514d43`: all green.
+- **Tested commit `34a7a1c`, 2026-12-22:** `npm run check` with `TEST_DATABASE_URL` → local `ripple_test`: lint, Prettier, TypeScript and build pass; **625 tests: shared 86, server 352, client 187; 0 failed, 0 skipped**, both with `LANG=en_US.UTF-8` (as on CI) and with the machine's `LANG=tr_TR.UTF-8` (database integration tests ran: they are skipped only without `TEST_DATABASE_URL`).
+- D-6 (PR #37): the `ManageSprintRequirements` test that failed under `tr_TR` on 2026-12-21 now passes, and PR #37 adds Turkish-locale tests for ID search in both cases and Turkish title search.
+- Earlier, 2026-12-21 on `8eeea79`: 624 tests under `en_US`; 623 / 624 under `tr_TR` (D-6).
 - Earlier baseline, 2026-12-20 on `16397c0`: 611 tests (shared 86, server 352, client 173), 0 failed, 0 skipped.
 - One earlier full run had 610 / 611: `TraceabilityPage` "shows membership and run-history errors…" is **timing-dependent** (3 of 6 runs failed). Cause: the test uses the app's query client (`retry: 1`), so the error state appears only after the 1 s retry delay, the same as the default `findAllByText` timeout. Test-only defect (D-5); fixed in PR #33 (the test uses its own query client without retries), no failure since.
-- Warnings: jsdom "HTMLCanvasElement getContext not implemented" from `ParticleBackground` (the component handles a missing context; noise only); client bundle 524 kB > 500 kB (Vite advisory).
+- Warnings (tested commit): 32 jsdom lines "HTMLCanvasElement getContext not implemented" from `ParticleBackground` (the component handles a missing context; noise only); client bundle 542.66 kB > 500 kB (Vite advisory). No other warnings.
 - GitHub checks on `16397c0` (push): Lint, typecheck, test, build ✅ · Docker image build and scan ✅ · Secret scan (gitleaks) ✅ · Dependency audit (npm) ✅ · Static analysis (CodeQL) ✅ · Dependency review skipped (runs on pull requests; ✅ on PR #31).
 
 ## 3. Docker and security
 
-- No-cache builds of the merged state, 2026-12-21 (also 2026-12-20): **linux/amd64 ✅ and linux/arm64 ✅**; `busybox`, `busybox-binsh` and `ssl_client` upgraded 1.38.0-r9 → r13 on both; no `esbuild`, `drizzle-kit`, `tsx` or `vite` in the image.
-- Trivy 0.77.0 (HIGH/CRITICAL, ignore-unfixed, vulnerabilities and secrets): **0 findings on both images** (2026-12-21, merged state).
-- BusyBox guard (PR #28): the same check run on the pinned base without the upgrade stops with exit 1 — a vulnerable build fails instead of shipping (`docs/DECISIONS.md`, 2026-12-18 and updates).
-- Runs as uid 1000 (`node`); configuration only from environment variables.
-- **Known moderate alert (Dependabot, GHSA-67mh-4wv8-2f99, esbuild ≤ 0.24.2):** `esbuild@0.18.20` via `drizzle-kit@0.31.11` → `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` (deprecated). Development dependency only; **not in the production image** (`npm ci --omit=dev`; `npm audit --omit=dev` = 0). The advisory concerns esbuild's own development server: no `serve` / `context` call exists in the repository, npm scripts, CI or `drizzle-kit`, and `drizzle-kit` itself loads only its patched `esbuild@0.25.12`. No newer stable `drizzle-kit` drops the dependency; an npm `overrides` entry (esbuild ^0.25) did not take effect in a lock-only trial and reshuffled 81 lock entries, so it was not applied before the freeze. **Decision:** `docs/DECISIONS.md` "Accepted dev-only findings" (Phase 0, 2026-12-12) covers these findings; **re-confirmed for this release by the release owner on 2026-12-21** (dev-only limitation kept). The alert is not dismissed. Rechecked 2026-12-21: dependencies unchanged by PR #33 – #36, `npm audit` 4 moderate (all this chain), `npm audit --omit=dev` 0, latest stable `drizzle-kit` still 0.31.11 (1.0 only as release candidate). Follow-up after the release: try `drizzle-kit` 1.0 stable or the override in a separate PR with the full check.
-- VibeHub build architecture: confirmed by the release owner before deployment (both architectures pass).
+- No-cache builds of the tested commit, 2026-12-22 (also 2026-12-20 and 2026-12-21): **linux/amd64 ✅ and linux/arm64 ✅**; `busybox`, `busybox-binsh` and `ssl_client` upgraded 1.38.0-r9 → r13 on both; no `esbuild`, `drizzle-kit`, `tsx` or `vite` in the image.
+- Trivy 0.77.0 (HIGH/CRITICAL, ignore-unfixed, vulnerabilities and secrets): **0 findings on both images** (2026-12-22, tested commit; also 2026-12-20 and 2026-12-21).
+- BusyBox guard (PR #28): the same check run on the pinned base without the upgrade stops with exit 1 — a vulnerable build fails instead of shipping (`docs/DECISIONS.md`, 2026-12-18 and updates). Evidence from 2026-12-20 reused: the Dockerfile guard is unchanged since; both final builds upgraded to r13 and passed it.
+- Runs as uid 1000 (`node`, checked on both final images); configuration only from environment variables.
+- Secret scanning: Trivy secret scanner 0 findings on both images; gitleaks runs in CI on every push (status in the PR).
+- **Known moderate alert (Dependabot, GHSA-67mh-4wv8-2f99, esbuild ≤ 0.24.2):** `esbuild@0.18.20` via `drizzle-kit@0.31.11` → `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` (deprecated). Development dependency only; **not in the production image** (`npm ci --omit=dev`; `npm audit --omit=dev` = 0). The advisory concerns esbuild's own development server: no `serve` / `context` call exists in the repository, npm scripts, CI or `drizzle-kit`, and `drizzle-kit` itself loads only its patched `esbuild@0.25.12`. No newer stable `drizzle-kit` drops the dependency; an npm `overrides` entry (esbuild ^0.25) did not take effect in a lock-only trial and reshuffled 81 lock entries, so it was not applied before the freeze. **Decision:** `docs/DECISIONS.md` "Accepted dev-only findings" (Phase 0, 2026-12-12) covers these findings; **re-confirmed for this release by the release owner on 2026-12-21** (dev-only limitation kept). The alert is not dismissed. Rechecked 2026-12-22: dependencies unchanged by PR #33 – #37, `npm audit` 4 moderate (all this chain), `npm audit --omit=dev` 0, latest stable `drizzle-kit` still 0.31.11 (1.0 only as release candidate). Follow-up after the release: try `drizzle-kit` 1.0 stable or the override in a separate PR with the full check.
+- VibeHub build architecture: **not verified by A5** — it is not recorded in the repository and agents do not access VibeHub (team rule); the release owner confirms it before deployment. Both architectures pass.
 
 ## 4. Production image smoke test and database
 
-Production image (amd64) on a throw-away database; repeated on the merged state 2026-12-21 with the same results (PR #33 – #36 change only the client and docs; server, contracts and schema unchanged):
+Production image on a throw-away database; **retested 2026-12-22 on the tested commit, amd64 and arm64**, with the same results as on 2026-12-20 and 2026-12-21 (PR #33 – #37 change only the client and docs; server, contracts and schema unchanged):
 
 - `/healthz` 200, `/readyz` 200, `/api/v1/meta` `database: up`, unknown `/api` path → JSON 404, frontend served.
 - SIGTERM: "draining in-flight requests" → "shutdown complete", exit 0; no error or warning log lines.
-- **API checks: 149 / 149 passed** — the `docs/DEMO.md` flow (No Tests → Waiting → Failed → Verified), E2, E5, E6, E10, E12, E13, E16, E17, Q17, Q19, copy with and without links, step delete and reorder, criteria reorder, link / unlink, archive / restore, filters and search, board progress and health, sprint edit and removal, project isolation.
-- **Upgrade path from release 20261219.1** (`72d70ca`): its image created the schema; rows added there were read by the new image, which reported migrations up to date and continued the key sequence. Migrations and schema are unchanged since that release (only `0000_data_model.sql`), so this deploy changes no database structure. Backups and rollback of the platform database: release owner.
+- **API checks: 149 / 149 passed on each architecture** — the `docs/DEMO.md` flow (No Tests → Waiting → Failed → Verified), E2, E5, E6, E10, E12, E13, E16, E17, Q17, Q19, copy with and without links, step delete and reorder, criteria reorder, link / unlink, archive / restore, filters and search, board progress and health, sprint edit and removal, project isolation.
+- **Upgrade path from release 20261219.1** (`72d70ca`): its image created the schema; rows added there were read by the new image, which reported migrations up to date and continued the key sequence. Migrations and schema are unchanged since that release (only `0000_data_model.sql`), so this deploy changes no database structure (upgrade evidence from 2026-12-20 reused; schema files unchanged since `72d70ca`). **Rollback:** the previous image (release 20261219.1) uses the same schema, so rolling back the image needs no database change; production data is not touched by this release. Platform database backups: release owner.
 
 ## 5. Stream C (PR #30) review — D-1 – D-4 fixed in PR #35; D-3 and D-4 confirmed in the browser (round 4), D-1 and D-2 by tests
 
@@ -135,7 +141,7 @@ Verified: Start run receives the real step count; every write refreshes the proj
 - ✅ "Manage Requirements" (sprint page and workspace sprint board, hidden for Completed sprints) replaces the single "Add to sprint" panel: search, epic filter, multi-select, one "Save Changes".
 - ✅ Uses the existing membership endpoints; additions run before removals, and a failed addition (for example E12) stops the save, reloads the membership and shows the error.
 - ⚠️ Not atomic: a save with several changes is several requests, so a failure part-way leaves the earlier changes saved (shown after the reload).
-- ⚠️ D-6 (Minor, user-facing on Turkish-locale browsers): lowercase search for keys with "I" finds nothing (§ 1 round 4, § 2). Owner: B, fix in B's own PR (pending); suggested approach: compare with a fixed locale or `toLowerCase()`.
+- ✅ D-6 fixed in PR #37 (B): IDs are compared with `toLowerCase()` (locale-independent), titles with the browser locale, so "rip-req" and "RIP-REQ" find RIP-REQ-001 and "ışık" finds "Işık" under a Turkish locale (tests). Remaining edge cases in § 7.
 - Minor: `client/src/features/sprints/AddRequirementPanel.tsx` is no longer used (owner B, cleanup after the release).
 
 ## 7. Known limitations
@@ -144,26 +150,27 @@ Verified: Start run receives the real step count; every write refreshes the proj
 - Live updates by polling every 5 s while the tab is visible; other browsers are not instant. No SSE.
 - No pagination; last write wins (no optimistic concurrency).
 - A Completed sprint shows current requirement statuses, not those at completion.
-- D-6: in a Turkish-locale browser, the "Manage Requirements" search does not find keys containing "I" when typed in lowercase; uppercase or title search works.
+- After D-6 (PR #37), in Turkish-locale browsers only: a lowercase search for an English title with a capital "I" ("invoice" for "INVOICE") or an ID typed with a Turkish "İ" does not match; Latin-letter IDs and Turkish titles match.
+- One intermittent red DevTools issue seen in round 2, not investigated; no functional impact seen.
 - Plain `http://` is not redirected to HTTPS by the platform (`docs/DECISIONS.md`, pending).
 - Local `http://` in Safari shows a blank page: the server's helmet defaults send `upgrade-insecure-requests` and HSTS, Safari then requests the scripts over HTTPS. Not an issue over HTTPS (VibeHub); use Chrome or Firefox locally. Changing the headers for local use would be an infrastructure change (Stream A, needs approval).
 
 ## 8. Documentation status
 
-| Item                   | Status                                                                                                                                                                                                                                                                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/FEATURES.md`     | FR-08 – FR-13 done (release owner approval, 2026-12-21)                                                                                                                                                                                                                                                                                        |
-| `README.md`            | Project status, BusyBox note and Team Contributions updated (A5)                                                                                                                                                                                                                                                                               |
-| `docs/API.md`          | Stale "planned" table removed; `GET /requirements/:id/trace` documented as not implemented                                                                                                                                                                                                                                                     |
-| Names in the repo      | Conflict, team decision pending: `docs/MODULES.md` and `docs/DECISIONS.md` (2026-12-15) say people's names stay out of the repository, while `README.md` has listed the team since 2026-12-12, A5 added Team Contributions (requested in the A5 brief) and `docs/AI_USAGE_LOG.md` names members since Phase 0. `docs/MODULES.md` has no names. |
-| `docs/AI_USAGE_LOG.md` | After PR #33 – #36: one table, 59 rows, all with 7 cells, newest first, no exact duplicates, PR #25 recorded. 17 rows name "Team member" and 20 "Stream B" instead of a person (see the names row above)                                                                                                                                       |
+| Item                   | Status                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/FEATURES.md`     | All 24 FR rows done; FR-08 – FR-13 approved by the release owner (2026-12-21)                                                                                                                                                                                                                                                                                            |
+| `README.md`            | Project status and Team Contributions (PR #33 – #37 added) updated                                                                                                                                                                                                                                                                                                       |
+| `docs/API.md`          | Stale "planned" table removed; `GET /requirements/:id/trace` documented as not implemented                                                                                                                                                                                                                                                                               |
+| Names in the repo      | Team policy (2026-12-22): member names are allowed in `README.md` and `docs/AI_USAGE_LOG.md`; code and technical documentation use stream IDs (`docs/DECISIONS.md`, `docs/MODULES.md` updated).                                                                                                                                                                          |
+| `docs/AI_USAGE_LOG.md` | 61 rows, all with 7 cells, newest first, no exact duplicates; PR #37 recorded. Attribution to confirm by the authors: the row "F-02b dark mode (PR #25)" (Stream B) describes the header toggle added in `1f17ffc`, while PR #25 itself is İrem's dark-mode surfaces commit `35ce8a2`; İrem's PR #11 and #25 have no own rows. Not changed by A5 (no AI use is assumed). |
 
 ## 9. Release notes (draft)
 
 - Projects and epics: create, edit, archive / restore, epic priorities and ordering; workspace-wide and project views.
 - Functional requirements with ordered acceptance criteria, combined filters and search.
 - Test cases with ordered steps, requirement links, copying (with or without links), archive / restore; confirmations for destructive actions; linked acceptance criteria shown on the test case.
-- Sprints: create, edit, add / remove requirements in one dialog with search and epic filter, Planned → Active → Completed, one Active sprint per project, Completed sprints read-only.
+- Sprints: create, edit, add / remove requirements in one dialog with search (ID and title) and epic filter, Planned → Active → Completed, one Active sprint per project, Completed sprints read-only.
 - Test execution: start a run, record pass / fail per step (actual result required on fail), complete or abort.
 - Derived statuses: test Passed / Failed / Not Run; requirement Verified / Failed / Waiting for Tests / No Tests.
 - Live sprint board with progress and health; project dashboard; Traceability Matrix from epic to latest run.
@@ -172,12 +179,11 @@ Verified: Start run receives the real step count; every write refreshes the proj
 
 ## 10. Conditions for GO
 
-1. D-6 fixed in B's PR, merged into `main` with green CI, and `main` merged into `fix/integration` again.
-2. Final check round on that state: `npm run check`, image build and scan, smoke test, and a browser check of the dialog search with a Turkish locale.
-3. PR #32 reviewed, all GitHub checks green and no conflicts with `main`.
-4. VibeHub build architecture confirmed before deployment (§ 12).
+1. Browser round 5 (§ 1) passed on the tested commit by a team member.
+2. PR #32 reviewed, all GitHub checks green and no conflicts with `main`.
+3. VibeHub build architecture confirmed by the release owner before deployment (§ 3, § 12).
 
-Done: browser rounds 1–4; D-1 – D-4 fixed (PR #35); D-5 fixed (PR #33); FR-08 – FR-13 approved as done and esbuild decision re-confirmed by the release owner (2026-12-21).
+Done: browser rounds 1–4; D-1 – D-4 fixed (PR #35), D-5 (PR #33), D-6 (PR #37); FR-08 – FR-13 approved as done and the esbuild decision re-confirmed by the release owner (2026-12-21); final automated, image, security and smoke checks on `34a7a1c` (2026-12-22).
 
 ## 11. Market listing (proposal — not published)
 

@@ -27,12 +27,12 @@ All 24 functional requirements are implemented and validated (A5: API checks, au
 
 From the git history and merged pull requests on `main` (streams: [docs/MODULES.md](docs/MODULES.md)).
 
-| Team member     | Original stream                                                 | Additional responsibilities                                                                                       | Merged PRs                       |
-| --------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Doğa Akyıldız   | A — sprints, shared schema and integration                      | Phase 0 foundation, data model, server scaffold, sprint screens (A3), VibeHub build, deploy and release           | #1, #5, #6, #8, #12, #26         |
-| Gülce Kösem     | B — projects, epics, requirements, acceptance criteria          | Shared client shell (F-02b), workspace UI and theme, sprint board and project dashboard (A4), Traceability Matrix | #10, #23, #27, #29, #31          |
-| İrem İdil       | C — test cases, steps, requirement links, copy                  | Dark mode surfaces, QA support                                                                                    | #11, #25, #30                    |
-| Selin Alçınkaya | D — test execution, step results, derived statuses, run history | Final integration and QA (A5), busybox image fix                                                                  | #9, #17, #18, #19, #21, #24, #28 |
+| Team member     | Original stream                                                 | Additional responsibilities                                                                                                                                                                       | Merged PRs                                  |
+| --------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Doğa Akyıldız   | A — sprints, shared schema and integration                      | Phase 0 foundation, data model, server scaffold, sprint screens (A3), VibeHub build, deploy and release                                                                                           | #1, #5, #6, #8, #12, #26                    |
+| Gülce Kösem     | B — projects, epics, requirements, acceptance criteria          | Shared client shell (F-02b), workspace UI and theme, sprint board and project dashboard (A4), Traceability Matrix, acceptance criteria on test cases, sprint membership dialog, D-5 and D-6 fixes | #10, #23, #27, #29, #31, #33, #34, #36, #37 |
+| İrem İdil       | C — test cases, steps, requirement links, copy                  | Dark mode toggle and surfaces, Stream C integration fixes (D-1 – D-4), QA support                                                                                                                 | #11, #25, #30, #35                          |
+| Selin Alçınkaya | D — test execution, step results, derived statuses, run history | Final integration and QA (A5), busybox image fix                                                                                                                                                  | #9, #17, #18, #19, #21, #24, #28            |
 
 ## Tech stack
 

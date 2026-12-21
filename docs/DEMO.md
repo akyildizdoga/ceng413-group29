@@ -40,6 +40,8 @@ Check: `GET /healthz` → `{"status":"ok"}`, `GET /readyz` → `{"status":"ready
 
 ## Scenario
 
+The instructor's required flow — create a project, a requirement and a test, assign the requirement to a sprint, execute the test, fail a step and show the live board update — is steps 1, 3, 5–13 and 16 together with § Live updates.
+
 | #   | Action (UI)                                                            | Expected result                                                                     | Rule       |
 | --- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------- |
 | 1   | Projects → create the project                                          | Project appears; opening it shows the project dashboard                             | FR-01      |
@@ -69,10 +71,11 @@ Traceability to show: Epic → Requirement (detail page) → linked Test Case �
 
 ## Live updates (two browsers)
 
-1. Open the requirement page in browser A and the same page (or the sprint board) in browser B.
-2. In A, rerun the test and pass both steps.
+1. Before step 10, open the sprint board in browser B (a second window or a private window) and keep it visible.
+2. In browser A, run steps 10–13: fail step 2 and complete the run.
 3. A updates as soon as the write succeeds (query invalidation).
-4. B updates on its next poll, within about **5 seconds** while the tab is visible. Not instant.
+4. B moves the requirement to the **Failed** column on its next poll, within about **5 seconds** while the tab is visible. Not instant.
+5. Repeat with step 19 in A: B moves the requirement to **Verified** the same way.
 
 ## Optional checks
 
@@ -103,3 +106,5 @@ Traceability to show: Epic → Requirement (detail page) → linked Test Case �
 - 2026-12-21, `fix/integration` with `main` `6514d43` merged (PR #33 – #36), production image (amd64) on a throw-away database: the 149 API checks passed again; server and schema are unchanged by these PRs. These are API checks, not a browser run.
 - 2026-12-22, browser round 4 on the merged state, Chrome with Turkish locale: ✅ step 8 with "Manage Requirements" (Save disabled without changes); ✅ "Not Run" label and step delete confirmation; ✅ unsaved title kept through polling. ⚠️ D-6: in the dialog, lowercase "rip-req" finds nothing under a Turkish locale; type the key in uppercase or search by title during the demo.
 - **Not browser-tested:** D-1 / D-2 error cases (automated tests only); archive / restore and unlink confirmations not re-checked.
+- 2026-12-22, tested commit `34a7a1c` (`main` `94ab08a` with PR #37 merged): 625 automated tests pass in English and Turkish locales; production image (amd64 and arm64) passes the 149 API checks. These are automated and API checks, not a browser run.
+- **Pending:** browser round 5 on the tested commit — this scenario with the live update above, and the D-6 search checks (`docs/RELEASE.md` § 1).

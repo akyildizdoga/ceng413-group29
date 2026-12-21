@@ -44,7 +44,7 @@ Short entries; supersede instead of stacking.
 - **E12 enforced by the database:** generated `sprints.is_completed`, copied into `sprint_requirements` by a cascading foreign key, plus a partial unique index. Chosen over a trigger or service-only check: declarative and race-free.
 - **Live status:** polling every 5 s plus refetch after the user's own changes; SSE optional. Supersedes the SSE + LISTEN/NOTIFY plan.
 - **Design decisions Q2–Q13** accepted as project rules [P] (`DATA_MODEL.md`). They are not instructor requirements.
-- **Ownership:** streams A–D (`MODULES.md`); member names are not recorded in the repository.
+- **Ownership and names:** streams A–D (`MODULES.md`). Team policy since 2026-12-22 (replaces the 2026-12-15 rule that kept names out of the repository): member names are allowed in `README.md` and `docs/AI_USAGE_LOG.md`; code and technical documentation use stream IDs. The instructor's briefing does not prohibit names.
 
 ## 2026-12-14 — Unknown API paths
 
