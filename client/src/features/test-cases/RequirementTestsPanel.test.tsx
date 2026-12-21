@@ -51,6 +51,40 @@ describe('RequirementTestsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Link' }));
     await waitFor(() => expect(calls.some((call) => call.startsWith('PUT '))).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlink test case' }));
     await waitFor(() => expect(calls.some((call) => call.startsWith('DELETE '))).toBe(true));
+  });
+
+  it('shows a link mutation error', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const path = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+      if (init?.method === 'PUT')
+        return Response.json({ error: { code: 'CONFLICT', message: 'Could not link test' } }, { status: 409 });
+      if (path.includes('/test-cases')) return Response.json([testCase]);
+      if (path.includes(`/requirements/${requirementId}/tests`)) return Response.json([]);
+      return Response.json([]);
+    });
+    renderWithProviders(<RequirementTestsPanel projectId={projectId} requirementId={requirementId} />);
+    await screen.findByRole('option', { name: 'RIP-TC-001 · Checkout' });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: testCase.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }));
+    expect(await screen.findByText('Could not link test')).toBeInTheDocument();
+  });
+
+  it('shows one unlink mutation error', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const path = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+      if (init?.method === 'DELETE')
+        return Response.json({ error: { code: 'CONFLICT', message: 'Could not unlink test' } }, { status: 409 });
+      if (path.includes('/test-cases')) return Response.json([testCase]);
+      if (path.includes(`/requirements/${requirementId}/tests`)) return Response.json([testCase]);
+      return Response.json([]);
+    });
+    renderWithProviders(<RequirementTestsPanel projectId={projectId} requirementId={requirementId} />);
+    await screen.findByRole('button', { name: 'Unlink' });
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlink test case' }));
+    expect(await screen.findByText('Could not unlink test')).toBeInTheDocument();
+    expect(screen.getAllByText('Could not unlink test')).toHaveLength(1);
   });
 });

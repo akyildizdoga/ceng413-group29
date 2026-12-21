@@ -8,6 +8,7 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { PageShell } from '../../components/ui/PageShell';
 import { Panel } from '../../components/ui/Panel';
+import { ManageSprintRequirements } from './ManageSprintRequirements';
 import { useProjects } from '../projects/queries';
 import { SprintStatusBoard } from './SprintBoardPage';
 import { SprintForm } from './SprintForm';
@@ -209,21 +210,26 @@ export function WorkspaceSprintsPage() {
           <Panel
             title="Sprint board"
             action={
-              <label className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
-                <span>Sprint</span>
-                <select
-                  aria-label="Sprint"
-                  className="max-w-[280px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  value={boardSprint.sprint.id}
-                  onChange={(event) => setSelectedSprintId(event.target.value)}
-                >
-                  {sortedSprints.map(({ sprint, projectKey }) => (
-                    <option key={sprint.id} value={sprint.id}>
-                      {projectKey} · {sprint.name} · {sprint.state}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <label className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+                  <span>Sprint</span>
+                  <select
+                    aria-label="Sprint"
+                    className="max-w-[280px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    value={boardSprint.sprint.id}
+                    onChange={(event) => setSelectedSprintId(event.target.value)}
+                  >
+                    {sortedSprints.map(({ sprint, projectKey }) => (
+                      <option key={sprint.id} value={sprint.id}>
+                        {projectKey} · {sprint.name} · {sprint.state}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {boardSprint.sprint.state !== 'completed' && (
+                  <ManageSprintRequirements projectId={boardSprint.projectId} sprintId={boardSprint.sprint.id} />
+                )}
+              </div>
             }
           >
             <SprintStatusBoard query={board} />

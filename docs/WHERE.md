@@ -53,12 +53,13 @@ client/src/
   features/epics/           EpicsPage, EpicOverview, queries and frontend tests (Stream B)
   features/requirements/    WorkspaceRequirementsPage, RequirementsPage, RequirementDetailPage, RequirementTable,
                             RequirementFilters, queries and tests (Stream B)
-  features/test-cases/      Test case list/detail, step editor, requirement links, copy actions and tests (Stream C)
+  features/test-cases/      Test case list/detail, step editor, requirement links and linked acceptance criteria,
+                            copy actions and tests (Stream C)
   features/traceability/    Workspace-wide or project-scoped Traceability Matrix; combines existing epic, requirement,
                             sprint, linked-test and run queries for read-only relationship/status views; shows current
                             E6-derived test status separately from historical run outcomes and reports unavailable data
   features/sprints/         WorkspaceSprintsPage, project sprint list, four-column live board, state changes,
-                            membership and add-requirement picker (Stream A)
+                            membership and live four-column board (Stream A); Manage Requirements is available on the workspace board and project sprint detail
     queries.ts                Shared sprint hooks, board query and query keys for every stream
   features/runs/            Test runs, step results, run history, outcome badges and queries (Stream D)
   components/ui/            ParticleBackground canvas, Dialog, Notifications, SettingsIcon, ViewSwitcher and useReorder
