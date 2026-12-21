@@ -101,4 +101,5 @@ Traceability to show: Epic → Requirement (detail page) → linked Test Case �
 - 2026-12-21, round 3: ✅ epic drag-and-drop reorder kept after reload; ✅ project rename, archive and restore.
 - **Open:** one intermittent red DevTools issue (noted, not investigated).
 - 2026-12-21, `fix/integration` with `main` `6514d43` merged (PR #33 – #36), production image (amd64) on a throw-away database: the 149 API checks passed again; server and schema are unchanged by these PRs. These are API checks, not a browser run.
-- **Pending (browser round 4, `docs/RELEASE.md` § 1):** step 8 with the new "Manage Requirements" dialog; test case confirmations, status label and acceptance criteria; D-1 – D-3 with request blocking; dark mode of the new dialogs.
+- 2026-12-22, browser round 4 on the merged state, Chrome with Turkish locale: ✅ step 8 with "Manage Requirements" (Save disabled without changes); ✅ "Not Run" label and step delete confirmation; ✅ unsaved title kept through polling. ⚠️ D-6: in the dialog, lowercase "rip-req" finds nothing under a Turkish locale; type the key in uppercase or search by title during the demo.
+- **Not browser-tested:** D-1 / D-2 error cases (automated tests only); archive / restore and unlink confirmations not re-checked.

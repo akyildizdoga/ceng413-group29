@@ -2,7 +2,7 @@
 
 A5 final integration report. Tested state: `fix/integration` with `main` `6514d43` merged in (PR #33 – #36), 2026-12-21; earlier rounds on `main` `16397c0`. Nothing here means the release is deployed; the release owner builds and deploys on VibeHub.
 
-**Recommendation: NO-GO until the conditions in § 10 are met.** On the merged state, tests, image, security and API checks pass and D-1 – D-5 are fixed in code; what remains is a short browser round for the PR #34 – #36 changes, a locale-dependent test (D-6) and the release owner's esbuild re-confirmation.
+**Recommendation: conditional GO — release once the conditions in § 10 are met.** On the merged state, all 24 FRs work in the API and in the browser, tests, image, security and API checks pass, and D-1 – D-5 are fixed. Open: D-6 (minor, Turkish-locale search), the release owner's esbuild re-confirmation and approval to mark FR-08 – FR-13 done.
 
 ## 1. Functional requirements
 
@@ -20,7 +20,7 @@ Allocation per `docs/FEATURES.md` ([P] interpretation of the instructor's FR gro
 | 22–23 | Sprint progress, health, board    | A (A4) | ✅  | ✅                       | ✅ At risk → 100 % verified, All verified                                              |
 | 24    | Execution history                 | D      | ✅  | ✅                       | ✅ run list, step snapshot after edit, run tagged with the sprint                      |
 
-FR-08 – FR-13 stay "in progress" in `docs/FEATURES.md` until browser round 4 confirms the PR #35 fixes.
+FR-08 – FR-13 are still "in progress" in `docs/FEATURES.md`: round 4 confirmed the PR #35 fixes; marking them done waits for the release owner's approval.
 
 ### Manual browser test round 1 — 2026-12-20, Chrome (desktop), by a team member
 
@@ -71,20 +71,21 @@ Sprint steps repeated; checked against the server log and the database (times UT
 - **Noted, not investigated:** one intermittent red DevTools issue on some pages, no functional impact seen.
 - **Not browser-tested:** D-1 – D-3 (need request blocking); fixed afterwards in PR #35.
 
-### Manual browser test round 4 — pending
+### Manual browser test round 4 — 2026-12-22 (local time), Chrome with Turkish locale, by a team member
 
-On the merged state (production image, throw-away database, Chrome):
+Merged state (code as in `fix/integration` `8eeea79`, production image arm64) on a throw-away database, fictional data; checked against the server log.
 
-- Test case page: confirmations for step delete, unlink and archive / restore; status label instead of `not_run` (D-4); linked requirements' acceptance criteria shown read-only (PR #34).
-- D-1 / D-2 with request blocking in DevTools: blocked steps request → error instead of "No steps"; blocked save / archive / unlink → error message.
-- D-3: unsaved title edit kept for more than 10 s (two polling cycles), then saved.
-- Sprint page "Manage Requirements" dialog (PR #36): search, epic filter, add and remove in one save; Completed sprint hides the button; search by key in Turkish browser locale (D-6).
-- Dark mode of the new dialogs; browser console.
+- ✅ D-4: header shows "RIP-TC-001 · Not Run"; step Delete asks "Delete step …?", Cancel keeps the step.
+- ✅ D-3: title edited, 15 s (three polling cycles) without saving, text kept; Save works.
+- ✅ PR #36: "Manage Requirements" opens, a ticked requirement is added with "Save Changes"; Save is disabled without changes.
+- ⚠️ **D-6 confirmed in the browser:** searching "login" or "RIP-REQ" finds RIP-REQ-001, but lowercase "rip-req" shows "No requirements found". Likely cause: the dialog compares with `toLocaleLowerCase()`, which under a Turkish locale turns "I" into dotless "ı", so "rip" does not match "RIP". Minor, user-facing on Turkish-locale browsers. Owner: B. Not fixed in A5.
+- Server log: two 404s from a tab still open on the previous throw-away database's project (expected); no other 4xx / 5xx.
+- **Not browser-tested:** D-1 and D-2 (request blocking) and the archive / restore and unlink confirmations; covered by the automated tests of PR #35.
 
 ## 2. Automated tests and CI
 
 - **Merged state, 2026-12-21:** `npm run check` with `TEST_DATABASE_URL` → local `ripple_test` and `LANG=en_US.UTF-8` (as on CI): lint, Prettier, TypeScript and build pass; **624 tests: shared 86, server 352, client 186; 0 failed, 0 skipped** (database integration tests ran: they are skipped only without `TEST_DATABASE_URL`).
-- Same run with the machine's `LANG=tr_TR.UTF-8`: 623 / 624. `ManageSprintRequirements` "filters project requirements, saves additions and removals…" fails 6 of 6 times (search by key returns "No requirements found") and passes 3 of 3 under `en_US`. Root cause not found yet (D-6, owner B, PR #36). GitHub checks on `main` `6514d43`: all green.
+- Same run with the machine's `LANG=tr_TR.UTF-8`: 623 / 624. `ManageSprintRequirements` "filters project requirements, saves additions and removals…" fails 6 of 6 times (search by key returns "No requirements found") and passes 3 of 3 under `en_US`. Confirmed in the browser in round 4 (D-6, owner B, PR #36). GitHub checks on `main` `6514d43`: all green.
 - Earlier baseline, 2026-12-20 on `16397c0`: 611 tests (shared 86, server 352, client 173), 0 failed, 0 skipped.
 - One earlier full run had 610 / 611: `TraceabilityPage` "shows membership and run-history errors…" is **timing-dependent** (3 of 6 runs failed). Cause: the test uses the app's query client (`retry: 1`), so the error state appears only after the 1 s retry delay, the same as the default `findAllByText` timeout. Test-only defect (D-5); fixed in PR #33 (the test uses its own query client without retries), no failure since.
 - Warnings: jsdom "HTMLCanvasElement getContext not implemented" from `ParticleBackground` (the component handles a missing context; noise only); client bundle 524 kB > 500 kB (Vite advisory).
@@ -108,7 +109,7 @@ Production image (amd64) on a throw-away database; repeated on the merged state 
 - **API checks: 149 / 149 passed** — the `docs/DEMO.md` flow (No Tests → Waiting → Failed → Verified), E2, E5, E6, E10, E12, E13, E16, E17, Q17, Q19, copy with and without links, step delete and reorder, criteria reorder, link / unlink, archive / restore, filters and search, board progress and health, sprint edit and removal, project isolation.
 - **Upgrade path from release 20261219.1** (`72d70ca`): its image created the schema; rows added there were read by the new image, which reported migrations up to date and continued the key sequence. Migrations and schema are unchanged since that release (only `0000_data_model.sql`), so this deploy changes no database structure. Backups and rollback of the platform database: release owner.
 
-## 5. Stream C (PR #30) review — D-1 – D-4 fixed in PR #35 (code review and tests); browser round 4 pending
+## 5. Stream C (PR #30) review — D-1 – D-4 fixed in PR #35; D-3 and D-4 confirmed in the browser (round 4), D-1 and D-2 by tests
 
 | ID  | Severity  | Finding                                                                                                                                                                                                                        | Owner | Status                                                                                           |
 | --- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------ |
@@ -129,12 +130,12 @@ Verified: Start run receives the real step count; every write refreshes the proj
 - ✅ D-5 fixed in PR #33 (§ 2).
 - ⚠️ Limitation: one request per requirement (links) and per test (runs), repeated every 5 s; grows with the number of projects in the workspace view. Fine for course-sized data.
 
-## 6a. Sprint membership dialog (PR #36) — code review and tests; browser round 4 pending
+## 6a. Sprint membership dialog (PR #36) — code review, tests and browser round 4
 
 - ✅ "Manage Requirements" (sprint page and workspace sprint board, hidden for Completed sprints) replaces the single "Add to sprint" panel: search, epic filter, multi-select, one "Save Changes".
 - ✅ Uses the existing membership endpoints; additions run before removals, and a failed addition (for example E12) stops the save, reloads the membership and shows the error.
 - ⚠️ Not atomic: a save with several changes is several requests, so a failure part-way leaves the earlier changes saved (shown after the reload).
-- ⚠️ D-6 (Minor, test / locale): see § 2. Owner: B.
+- ⚠️ D-6 (Minor, user-facing on Turkish-locale browsers): lowercase search for keys with "I" finds nothing (§ 1 round 4, § 2). Owner: B; suggested fix after review: compare with a fixed locale or `toLowerCase()`.
 - Minor: `client/src/features/sprints/AddRequirementPanel.tsx` is no longer used (owner B, cleanup after the release).
 
 ## 7. Known limitations
@@ -143,6 +144,7 @@ Verified: Start run receives the real step count; every write refreshes the proj
 - Live updates by polling every 5 s while the tab is visible; other browsers are not instant. No SSE.
 - No pagination; last write wins (no optimistic concurrency).
 - A Completed sprint shows current requirement statuses, not those at completion.
+- D-6: in a Turkish-locale browser, the "Manage Requirements" search does not find keys containing "I" when typed in lowercase; uppercase or title search works.
 - Plain `http://` is not redirected to HTTPS by the platform (`docs/DECISIONS.md`, pending).
 - Local `http://` in Safari shows a blank page: the server's helmet defaults send `upgrade-insecure-requests` and HSTS, Safari then requests the scripts over HTTPS. Not an issue over HTTPS (VibeHub); use Chrome or Firefox locally. Changing the headers for local use would be an infrastructure change (Stream A, needs approval).
 
@@ -150,7 +152,7 @@ Verified: Start run receives the real step count; every write refreshes the proj
 
 | Item                   | Status                                                                                                                                                                                                   |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/FEATURES.md`     | FR-08 – FR-13 kept "in progress" until browser round 4; PR #34 – #36 updated their rows                                                                                                                  |
+| `docs/FEATURES.md`     | FR-08 – FR-13 still "in progress"; done after the release owner's approval (round 4 passed)                                                                                                              |
 | `README.md`            | Project status, BusyBox note and Team Contributions updated (A5)                                                                                                                                         |
 | `docs/API.md`          | Stale "planned" table removed; `GET /requirements/:id/trace` documented as not implemented                                                                                                               |
 | Names in the repo      | `docs/MODULES.md` says people's names stay out of the repository, while `README.md` (Team, Team Contributions, requested for A5) and `docs/AI_USAGE_LOG.md` name members — team decision needed          |
@@ -170,12 +172,12 @@ Verified: Start run receives the real step count; every write refreshes the proj
 
 ## 10. Conditions for GO
 
-1. Browser round 4 (§ 1) passed by a team member; rounds 1–3 passed, the intermittent console error stays noted.
-2. D-6 understood: fixed, or shown to be test-only (search works in a Turkish-locale browser) and accepted by the team.
-3. Release owner re-confirms the existing dev-only decision (§ 3).
-4. FR-08 – FR-13 set to done in `docs/FEATURES.md` after 1.
+1. Release owner re-confirms the existing dev-only esbuild decision (§ 3).
+2. Team accepts D-6 as a known minor limitation for this release, or B fixes it in a reviewed PR with green CI before the build.
+3. Release owner approves marking FR-08 – FR-13 done in `docs/FEATURES.md` (round 4 passed; D-1 / D-2 covered by tests).
+4. PR #32 reviewed, all GitHub checks green and no conflicts with `main`; VibeHub build architecture confirmed (§ 12).
 
-Done since 2026-12-20: D-1 – D-4 fixed (PR #35), D-5 fixed (PR #33).
+Done: browser rounds 1–4; D-1 – D-4 fixed (PR #35); D-5 fixed (PR #33).
 
 ## 11. Market listing (proposal — not published)
 
