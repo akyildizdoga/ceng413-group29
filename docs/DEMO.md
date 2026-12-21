@@ -104,7 +104,13 @@ Traceability to show: Epic → Requirement (detail page) → linked Test Case �
 - 2026-12-21, round 3: ✅ epic drag-and-drop reorder kept after reload; ✅ project rename, archive and restore.
 - **Open:** one intermittent red DevTools issue (noted, not investigated).
 - 2026-12-21, `fix/integration` with `main` `6514d43` merged (PR #33 – #36), production image (amd64) on a throw-away database: the 149 API checks passed again; server and schema are unchanged by these PRs. These are API checks, not a browser run.
-- 2026-12-22, browser round 4 on the merged state, Chrome with Turkish locale: ✅ step 8 with "Manage Requirements" (Save disabled without changes); ✅ "Not Run" label and step delete confirmation; ✅ unsaved title kept through polling. ⚠️ D-6: in the dialog, lowercase "rip-req" finds nothing under a Turkish locale; type the key in uppercase or search by title during the demo.
+- 2026-12-21, browser round 4 on the merged state, Chrome with Turkish locale: ✅ step 8 with "Manage Requirements" (Save disabled without changes); ✅ "Not Run" label and step delete confirmation; ✅ unsaved title kept through polling. ⚠️ D-6: in the dialog, lowercase "rip-req" finds nothing under a Turkish locale; type the key in uppercase or search by title during the demo.
 - **Not browser-tested:** D-1 / D-2 error cases (automated tests only); archive / restore and unlink confirmations not re-checked.
-- 2026-12-22, tested commit `34a7a1c` (`main` `94ab08a` with PR #37 merged): 625 automated tests pass in English and Turkish locales; production image (amd64 and arm64) passes the 149 API checks. These are automated and API checks, not a browser run.
-- **Pending:** browser round 5 on the tested commit — this scenario with the live update above, and the D-6 search checks (`docs/RELEASE.md` § 1).
+- 2026-12-21, tested commit `34a7a1c` (`main` `94ab08a` with PR #37 merged): 625 automated tests pass in English and Turkish locales; production image (amd64 and arm64) passes the 149 API checks. These are automated and API checks, not a browser run.
+- 2026-12-21, browser round 5 on the tested commit, production image (arm64), Chrome with Turkish locale, by a team member; checked against the server log and database (`docs/RELEASE.md` § 1):
+  - ✅ Steps 1–3, 5–9 and 22 (Start run disabled at 0 steps; requirement added with "Manage Requirements"; sprint completed after the confirmation). Step 4 (criteria) not recorded.
+  - ✅ Steps 10–16 and 19–21 on a second sprint ("Sprint 2"): run with step 1 Failed ("error 500 on pay") → run Failed, read-only; board Failed, 0 % verified, At risk; second run all passed → board Verified.
+  - ⚠️ § Live updates: not clearly observed this round (board windows opened or refreshed between steps); the server log shows the board polled about every 5 s. Observed in round 1 on the same polling code. Rehearse it once before the demo without reloading browser B.
+  - ✅ D-6: "rip-req", "RIP-REQ", "ışık" and "IŞIK" find "IŞIK AYARI" (RIP-REQ-001) in "Manage Requirements".
+  - ⚠️ A private tab opened before the container was replaced showed "Failed to fetch dynamically imported module" on Epics (old bundle); a hard reload fixed it. Reload open tabs after a redeploy.
+  - **Not re-checked:** archive / restore and unlink confirmations, dashboard and Traceability Matrix details (rounds 1–3).
