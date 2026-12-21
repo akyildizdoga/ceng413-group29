@@ -24,6 +24,7 @@ Short entries; supersede instead of stacking.
 
 - Trivy (CI, and VibeHub for the running image) found CVE-2026-124747 (HIGH) in `busybox`, `busybox-binsh` and `ssl_client` 1.38.0-r9 of the pinned `node:24.24.0-alpine3.25` base; fixed in 1.38.0-r12. The newest digest of that tag (Alpine 3.25.1, also `node:24-alpine`) still ships r9, so the runtime stage runs `apk upgrade --no-cache busybox busybox-binsh ssl_client` (r13 today) before switching to the non-root user. The digest pin is kept; the finding is fixed, not ignored. Rescan: 0 HIGH/CRITICAL, 0 secrets. Remove the line when a base digest ships busybox ≥ 1.38.0-r12. Side effect: the runtime image is no longer byte-for-byte reproducible from the digest alone (the upgrade takes the current Alpine package).
 - **2026-12-19 update:** the official Alpine v3.25/main index has busybox 1.38.0-r13 for x86_64 but still 1.38.0-r9 for aarch64, so the upgrade fixed amd64 builds (CI) and silently did nothing on arm64 (Apple Silicon). Rechecked: no official `node:24` Alpine digest ships ≥ r12 (the newest `24.24.0-alpine3.25` digest and `24-alpine3.24` are still vulnerable). Decision: keep the digest pin and the upgrade, and make the runtime stage **fail the build** when any of the three packages is below 1.38.0-r12, so no architecture can produce a vulnerable image; the finding is not suppressed. Until the aarch64 index has the fix, build and scan locally with `--platform linux/amd64`. VibeHub's build architecture is to be confirmed by the release owner.
+- **2026-12-20 update:** the Alpine v3.25/main aarch64 index now also has busybox 1.38.0-r13. No-cache builds for amd64 and arm64 both upgrade the three packages to r13 and pass the check; Trivy (HIGH/CRITICAL, ignore-unfixed) finds nothing on either image. The check still stops a build on an unpatched base (verified with the same loop on the pinned base without the upgrade). The digest pin, the upgrade and the check stay until a base digest ships busybox ≥ 1.38.0-r12.
 
 ## 2026-12-17 — Integration scaffold F-02 and locking protocol
 
@@ -43,7 +44,7 @@ Short entries; supersede instead of stacking.
 - **E12 enforced by the database:** generated `sprints.is_completed`, copied into `sprint_requirements` by a cascading foreign key, plus a partial unique index. Chosen over a trigger or service-only check: declarative and race-free.
 - **Live status:** polling every 5 s plus refetch after the user's own changes; SSE optional. Supersedes the SSE + LISTEN/NOTIFY plan.
 - **Design decisions Q2–Q13** accepted as project rules [P] (`DATA_MODEL.md`). They are not instructor requirements.
-- **Ownership:** streams A–D (`MODULES.md`); member names are not recorded in the repository.
+- **Ownership and names:** streams A–D (`MODULES.md`). Team policy since 2026-12-21 (replaces the 2026-12-15 rule that kept names out of the repository): member names are allowed in `README.md` and `docs/AI_USAGE_LOG.md`; code and technical documentation use stream IDs. The instructor's briefing does not prohibit names.
 
 ## 2026-12-14 — Unknown API paths
 
@@ -62,3 +63,4 @@ Short entries; supersede instead of stacking.
 - **Local database:** Docker Compose Postgres with trust auth bound to 127.0.0.1 — no password stored in the repo.
 - **CI scanner pins:** GitHub Actions pinned by commit SHA; Trivy action v0.36.0 (verified release, not affected by GHSA-9p44-j4g5-cfx5) runs Trivy scanner v0.77.0.
 - **Accepted dev-only findings:** `npm audit` reports 4 moderate findings, all via `drizzle-kit` → `@esbuild-kit/*` → `esbuild` (its development server can be read by other websites). `drizzle-kit` is a devDependency used only to generate migrations; it never runs a dev server, is not in the production image, and production dependencies audit clean. Revisit when `drizzle-kit` ships a fixed release (Dependabot tracks it). The Phase 0 image scan (Trivy v0.77.0) found 0 vulnerabilities and 0 secrets.
+  - 2026-12-21 re-confirmed by the release owner for the final release: still dev-only (`esbuild@0.18.20` via `drizzle-kit` → `@esbuild-kit/*`), not in the production image, no esbuild dev server used anywhere; the Dependabot alert stays open (not dismissed). Revisit after the release (`drizzle-kit` 1.0 stable or an `overrides` entry, tested with the full check).

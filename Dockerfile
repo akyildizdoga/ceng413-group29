@@ -35,8 +35,9 @@ ENV NODE_ENV=production \
 WORKDIR /app
 # CVE-2026-124747 (HIGH, busybox): the pinned base ships busybox 1.38.0-r9; the fix is 1.38.0-r12.
 # No node:24 Alpine digest includes it yet (checked 2026-12-19), so upgrade just these packages.
-# The Alpine x86_64 index has r13, the aarch64 index still r9: the build stops below r12 instead of
-# producing a vulnerable image. On Apple Silicon, build with --platform linux/amd64 (the CI architecture).
+# The Alpine x86_64 and aarch64 indexes both have r13 (checked 2026-12-20). The build stops below r12
+# instead of producing a vulnerable image; if that happens on one architecture, build with
+# --platform linux/amd64 (the CI architecture).
 # Remove this step once a base digest ships busybox >= 1.38.0-r12 (docs/DECISIONS.md).
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
  && for pkg in busybox busybox-binsh ssl_client; do \
